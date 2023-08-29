@@ -246,6 +246,7 @@ class Tablero:
 
 # ------------------- TESTS ---------------------------------
 
+'''
 def test_transformado(test_tablero):
     imprimir_tablero.imprimir_tablero(test_tablero.tablero)
 
@@ -295,5 +296,6 @@ if __name__ == "__main__":
     test_tablero = Tablero(test_tablero_str)
 
     test_transformado(test_tablero)
+'''
 
 
