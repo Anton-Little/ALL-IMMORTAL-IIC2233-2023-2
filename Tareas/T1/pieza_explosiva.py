@@ -36,6 +36,7 @@ class PiezaExplosiva:
         print("Pieza no reconocida: '{self.tipo}'")
         error = 1/0
 
+'''
 def test_PE():
     pieza3 = PiezaExplosiva(11, "H", [4, 3])
     print(str(pieza3))
@@ -72,6 +73,6 @@ if __name__ == "__main__":
     print(str(pieza_2))
 
     test_PE()
-
+'''
 
 

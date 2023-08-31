@@ -1,4 +1,5 @@
 from pieza_explosiva import PiezaExplosiva
+#from solucionaro import Solucionario
 
 class Tablero:
     def __init__(self, tablero: list) -> None:
@@ -29,6 +30,9 @@ class Tablero:
         return [explosivas, peones, celdas_vacias]
     
     def is_pieza_explosiva(self, celda):
+        if type(celda) == PiezaExplosiva:
+            return True
+
         return ("V" in celda) or ("H" in celda) or ("R" in celda)
 
     @property
@@ -131,8 +135,12 @@ class Tablero:
         for y in range(alto):
             for x in range(ancho):
                 celda = self.tablero[y][x]
-                if self.is_pieza_explosiva(celda):
-                    pieza = self.crear_pieza_explosiva(celda, (y, x))
+
+                if type(celda) == PiezaExplosiva:
+                    explosivas.append(celda)
+
+                elif self.is_pieza_explosiva(celda):
+                    pieza = self.crear_pieza_explosiva(celda, [y, x])
                     
                     explosivas.append(pieza)
 
@@ -141,6 +149,8 @@ class Tablero:
     def crear_pieza_explosiva(self, celda, posicion):
         tipo = celda[0]
         alcance = int(celda[1:])
+
+        posicion = [posicion[0], posicion[1]]
         pieza = PiezaExplosiva(alcance, tipo, posicion)
 
         return pieza
@@ -157,7 +167,7 @@ class Tablero:
                 celda = self.tablero[y][x]
 
                 if self.is_pieza_explosiva(celda):
-                    pieza = self.crear_pieza_explosiva(celda, (y, x))
+                    pieza = self.crear_pieza_explosiva(celda, [y, x])
                     row.append(pieza)
                 else:
                     row.append(celda)
@@ -172,7 +182,9 @@ class Tablero:
         if not self.is_pieza_explosiva(celda):
             return -1
         
-        pieza = self.crear_pieza_explosiva(celda, (fila, columna))
+        pieza = celda
+        if type(pieza) != PiezaExplosiva:
+            pieza = self.crear_pieza_explosiva(celda, [fila, columna])
 
         arriba = self.celdas_afectadas_en_direccion((fila, columna), (-1, 0))
         abajo = self.celdas_afectadas_en_direccion((fila, columna), (1, 0))
@@ -233,31 +245,179 @@ class Tablero:
                     self.tablero[y][x] = "--"
 
 
-
-
-    # TODO: Completar este método
     def reemplazar(self, nombre_nuevo_tablero: str) -> bool:
-        return None
+        directorio = "tableros.txt"
 
-    # TODO: Completar este método
+        with open(directorio) as file:
+            data = file.read()
+            lineas = data.split("\n")
+
+
+            splits = []
+            for linea in lineas:
+                splits = linea.split(",")
+
+                nombre = splits[0]
+
+                if nombre != nombre_nuevo_tablero:
+                    continue
+
+                # ¡Encontrado!
+
+                new_tablero = self.new_tablero_from_splits(splits)
+
+                self.tablero = new_tablero
+                self.dimensiones = [len(self.tablero), len(self.tablero[0])]
+
+                return True
+
+        return False
+    
+    def new_tablero_from_splits(self, splits):
+        num_filas = int(splits[1])
+        num_columnas = int(splits[2])
+        
+        splits = splits[3:]
+
+        new_tablero = []
+
+        for y in range(num_filas):
+            row = splits[y*num_columnas:(y+1)*num_columnas]
+            
+            new_tablero.append(row)
+
+        return new_tablero
+
     def solucionar(self) -> list:
-        return None
+        S = Solucionario(self)
+        solucion = S.solucionar()
 
+        return solucion
+    
+    def count_vacios(self):
+        ancho = self.dimensiones[1]
+        alto = self.dimensiones[0]
 
-# ------------------- TESTS ---------------------------------
+        counter = 0
+        for y in range(alto):
+            for x in range(ancho):
+                celda = self.tablero[y][x]
+                if celda == "--":
+                    counter += 1
 
-'''
+        return counter
+
+# --------------------- SOLUCIONARIO DEBERÍA IR EN OTRO ARCHIVO --------------------------------------------
+
+ITERACIONES_PER_PRINT = 2 * 10**5
+
+PEON = 1
+EXPLOSIVO = 2
+VACIO = 0
+class Solucionario:
+
+    def __init__(self, tablero: Tablero):
+        self.tablero = tablero
+        self.tablero_transformado = tablero.tablero_transformado
+
+    def solucionar(self):
+        ancho = self.tablero.dimensiones[1]
+        alto = self.tablero.dimensiones[0]
+
+        self.len_binario = self.tablero.count_vacios()
+
+        # Ahora contamos en binario para acceder a todos los posibles tableros
+
+        busqueda = 2**self.len_binario
+        # 2^20 ≈ 10^6 al borde de lo ejecutable
+        if self.len_binario >= 20:
+            print(f"Esto podría tomar un buen tiempo: se revisarán 2^{self.len_binario} = {busqueda} posibilidades zZz")
+            print("Yo que usted, me iría a preparar un café...")
+
+        for posible in range(busqueda):
+            binario_correspondiente = self.crear_binario(posible)
+
+            new_tablero = []
+
+            travesia_index = 0
+            for y in range(alto):
+                row = []
+                for x in range(ancho):
+                    celda = self.tablero.tablero[y][x]
+
+                    if celda == "--":
+                        colocar_peon = (binario_correspondiente[travesia_index] == "1")
+                        if colocar_peon:
+                            row.append("PP")
+                        else:
+                            row.append("--")
+
+                        travesia_index += 1
+                    else:
+                        row.append(celda)
+                
+                new_tablero.append(row)
+
+            buen_tablero = self.is_solucion(Tablero(new_tablero))
+
+            if buen_tablero:
+                return new_tablero
+            
+            if (posible+1) % ITERACIONES_PER_PRINT == 0:
+                porcentaje = (posible / busqueda) * 100
+                print(f"Progreso: {porcentaje:.2f} %")
+        
+        return []
+    
+    def crear_binario(self, posible):
+        posible_binario = bin(posible)[2:]
+        
+        num_ceros = self.len_binario - len(posible_binario)
+        
+        posible_binario = "0" * num_ceros + posible_binario
+
+        return posible_binario
+    
+    def is_solucion(self, new_tablero):
+        # Regla 1
+        if not self.cumple_regla1(new_tablero):
+            return False
+        
+        # Regla 2 es implicita en el diseño de la solución
+
+        # Regla 3
+
+        if new_tablero.peones_invalidos > 0:
+            return False
+        
+        return True
+
+    def cumple_regla1(self, new_tablero: Tablero):
+        for pieza in new_tablero.get_piezas_explosivas():
+            buena_pieza = (pieza.alcance == new_tablero.celdas_afectadas(*pieza.posicion))
+            
+            if not buena_pieza:
+                return False
+            
+        return True
+    
+# ----------------------- TESTS -----------------------------------
+
 def test_transformado(test_tablero):
     imprimir_tablero.imprimir_tablero(test_tablero.tablero)
 
-    ancho = test_tablero.dimensiones[1]
-    alto = test_tablero.dimensiones[0]
+    imprimir_transformado(test_tablero.transformado)
+    
 
-    new_tablero = test_tablero.tablero_transformado
+def imprimir_transformado(tablero_transformado):
+    ancho = len(tablero_transformado[0])
+    alto = len(tablero_transformado)
+    
+
     for y in range(alto):
         row = []
         for x in range(ancho):
-            celda = new_tablero[y][x]
+            celda = tablero_transformado[y][x]
 
             if type(celda) == str:
                 row.append(celda)
@@ -265,6 +425,7 @@ def test_transformado(test_tablero):
                 row.append(celda.tipo.lower() + str(celda.alcance))
 
         print(*row)
+
 
 def test_limpiar(test_tablero):
     imprimir_tablero.imprimir_tablero(test_tablero.tablero)
@@ -281,13 +442,26 @@ def test_alcances(test_tablero):
 
     imprimir_tablero.imprimir_tablero(test_tablero.tablero)
 
+def test_solucionar(test_tablero):
+    imprimir_tablero.imprimir_tablero(test_tablero.tablero)
+
+    solucion = test_tablero.solucionar()
+    print("> Solución:")
+
+    if solucion != None:
+        if solucion == []:
+            print("No se encontro solución ;(")
+        else:
+            imprimir_tablero.imprimir_tablero(solucion)
+    else:
+        print("solucion == None!?")
 
 
 import imprimir_tablero
 if __name__ == "__main__":
-    test_tablero_str = [["H2", "--", "--"],
-                        ["H1", "PP", "--"],
-                        ["PP", "--", "--"],
+    test_tablero_str = [["H3", "--", "--"],
+                        ["H1", "--", "--"],
+                        ["V4", "H3", "--"],
                         ["--", "--", "R5"]]
     
     test_tablero_str2 = [["H3", "V3", "PP"], 
@@ -295,7 +469,10 @@ if __name__ == "__main__":
     
     test_tablero = Tablero(test_tablero_str)
 
-    test_transformado(test_tablero)
-'''
+    imprimir_tablero.imprimir_tablero(test_tablero.tablero)
 
+    resultado = test_tablero.reemplazar("test_35")
 
+    print(["No existe tal tablero ;(", "Cargado!"][resultado])
+
+    imprimir_tablero.imprimir_tablero(test_tablero.tablero)
