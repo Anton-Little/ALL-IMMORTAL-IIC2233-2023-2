@@ -1,6 +1,8 @@
 # Clase encargada de solucionar tableros
 
 '''
+
+from __future__ import annotations
 from tablero import Tablero
 
 ITERACIONES_PER_PRINT = 2 * 10**5
@@ -96,6 +98,6 @@ class Solucionario:
             
         return True
         
+
+
 '''
-
-

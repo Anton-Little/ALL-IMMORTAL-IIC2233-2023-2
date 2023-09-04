@@ -3,8 +3,8 @@ import sys
 from tablero import Tablero
 
 from imprimir_tablero import imprimir_tablero
-from textos import *
-from IO_UTIL import *
+import IO_UTIL
+
 
 def verificar_nombre(username):
     buen_largo = (len(username) >= 4)
@@ -12,6 +12,7 @@ def verificar_nombre(username):
     buen_syntax = username.isalpha()
 
     return buen_largo and buen_syntax
+
 
 def cargar_tablero(nombre_tablero):
     tablero_cargado = Tablero([["--"]])
@@ -22,6 +23,7 @@ def cargar_tablero(nombre_tablero):
         return tablero_cargado
 
     return False
+
 
 if __name__ == "__main__":
     # Intente hacer "py main.py hola mundo"
@@ -41,21 +43,26 @@ if __name__ == "__main__":
 
     terminar = (not buen_nombre) or (not tablero_cargado)
     if not buen_nombre:
-        print("Mal nombre")
+        print("El nombre de usario entregado no se puede utilizar")
+        print("Por favor use un nombre cuyo largo sea mayor o igual a 4 y solo conste de letras del alfabeto.")
 
     if not tablero_cargado:
-        print("Mal tablero")
+        print("No se encontro el tablero pedido.")
 
     if terminar:
-        print("Adios")
+        print("Cerrando...")
         exit()
 
     tablero = tablero_cargado
 
-    while True:
-        print_enmarcado(menu_acciones_text)
+    IO_UTIL.print_enmarcado(IO_UTIL.intro_text)
+    IO_UTIL.esperar_confirmacion()
 
-        opcion = leer_opcion(4)
+    while True:
+        print(f"¡Hola, {nombre_usuario}!")
+        IO_UTIL.print_enmarcado(IO_UTIL.menu_acciones_text)
+
+        opcion = IO_UTIL.leer_opcion(4)
 
         if opcion == 1:
             print("Tablero: ")
@@ -70,15 +77,15 @@ if __name__ == "__main__":
 
             if solucion == []:
                 print("No se encontro solución ;(")
-                esperar_confirmacion()
-                continue # Próxima iteración del while True
-            
+                IO_UTIL.esperar_confirmacion()
+                continue  # Próxima iteración del while True
+
             print("¡Se ha encontrado una solución!")
             print("Solución:")
             imprimir_tablero(solucion)
 
             print("¿Desea reemplazar el tablero por su solución?")
-            reemplazar = boolean_input()
+            reemplazar = IO_UTIL.boolean_input()
 
             if reemplazar:
                 tablero.tablero = solucion
@@ -88,12 +95,4 @@ if __name__ == "__main__":
         elif opcion == 4:
             exit()
 
-        esperar_confirmacion()
-    
-
-    
-
-    
-
-
-
+        IO_UTIL.esperar_confirmacion()
