@@ -1,5 +1,5 @@
 # IO_UTIL.py es destinado a ser un archivo con métodos utiles
-#  elacionados al manejo del input y output del usuario
+#  relacionados al manejo del input y output del usuario
 
 # Inspirado por el trabajo de Anton Little (yo)
 #  para Programación Avanzada 2023-1

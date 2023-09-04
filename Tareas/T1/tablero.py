@@ -1,4 +1,3 @@
-import imprimir_tablero
 from pieza_explosiva import PiezaExplosiva
 
 
