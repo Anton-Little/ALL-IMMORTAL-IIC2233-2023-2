@@ -93,6 +93,7 @@ if __name__ == "__main__":
                 print("Tablero ha sido reemplazado")
 
         elif opcion == 4:
+            print("Cerrando...")
             exit()
 
         IO_UTIL.esperar_confirmacion()
