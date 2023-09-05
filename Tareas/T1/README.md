@@ -23,7 +23,8 @@ Mucha suerte revisando querido ayudante :3>
 
 ## Ejecución :computer:
 El módulo principal de la tarea a ejecutar es  ```main.py```.
-Es necesario por supuesto incluir un nombre de usario y nombre de tablero al correrlo.
+Se debe ejectuar desde cd T1.
+Es necesario por supuesto incluir un nombre de usuario y nombre de tablero al correrlo.
 Ingresando "py main.py usuario nombre_tablero" en consola debería correr exitosamente.
 
 ## Librerías :books:

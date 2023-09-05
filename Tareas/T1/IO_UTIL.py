@@ -35,8 +35,6 @@ def leer_str():
     return input("> ")
 
 # Las opciones son un éntero del 1 al num_opciones
-
-
 def leer_opcion(num_opciones):
     inp = input("> ")
 
@@ -57,7 +55,6 @@ def leer_opcion(num_opciones):
 
 def esperar_confirmacion():
     input("Aprete enter para continuar > ")
-
 
 def boolean_input():
     inp = input("Y/N > ")
