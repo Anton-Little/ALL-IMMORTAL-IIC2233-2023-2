@@ -33,7 +33,7 @@ class Jugador(Thread):
     ) -> None:
         super().__init__(name=nombre)
         # Completar
-        self.daemon = "COMPLETAR"
+        self.daemon = False # Supongo
 
         # No modificar el resto de los atributos
         self.bandera = bandera
@@ -64,7 +64,7 @@ class Jugador(Thread):
             return Jugador.DISTANCIA_AVANZAR * 0.5
         return Jugador.DISTANCIA_AVANZAR
 
-    def agregar_rival(self, rival: "Jugador") -> None:
+    def agregar_rival(self, rival: "Jugador") -> None: # Wtf
         self.rivales.append(rival)
 
     def avanzar(self) -> None:
@@ -75,38 +75,82 @@ class Jugador(Thread):
         print(f"{self.name}: Avancé a {self.posicion:.2f}")
 
     def perder_bandera(self) -> None:
-        # Completar
+        if not self.tiene_bandera:
+            return
+        
+        self.tiene_bandera = False
         print(f"{self.name}: Perdí la bandera :(")
 
     def capturar_bandera(self) -> None:
-        # Completar
-        pass
+        for rival in self.rivales:
+            rival.perder_bandera()
+
+        self.bandera.nombre_dueño = self.name
+        self.tiene_bandera = True
 
     def intentar_capturar_bandera(self) -> None:
-        # Completar
+        exito = self.lock_bandera.acquire(blocking=False)
+        self.tiene_bandera = exito
 
         if self.tiene_bandera:
-            print(f"{self.name}: ¡Capturé la bandera!")
+            if self.bandera.nombre_dueño == None:
+                self.capturar_bandera()
+                print(f"{self.name}: ¡Capturé la bandera!")
+            
+            self.lock_bandera.release()
 
     def intentar_robar_bandera(self) -> bool:
         # Completar
         # PROBABILIDAD_ROBAR de robar la bandera
         if random() < self.PROBABILIDAD_ROBAR:
-            return "COMPLETAR"
-        else:
-            return "COMPLETAR"
+            self.capturar_bandera()
+
+            # !!! >=(
+            self.lock_bandera.release() # >:(
+
+            self.lock_bandera.acquire()
+
+            self.tiene_bandera = True
+
+            print(f"{self.name}: ¡Robé la bandera!")
+
+            return True
+        
+        return False
 
     def correr_primera_mitad(self):
         self.avanzar()
         time.sleep(Jugador.TIEMPO_ESPERA)
 
     def correr_segunda_mitad(self) -> bool:
-        # Completar
-        pass
+        self.lock_carrera.acquire(blocking=True)
+
+        valor_a_retornar = None
+
+        if self.senal_fin.is_set():
+            self._correr = False
+            valor_a_retornar = False
+
+        if self.posicion == 100 and self.tiene_bandera:
+            self._correr = False
+            valor_a_retornar = True
+            self.senal_fin.set()
+        
+        if not self.tiene_bandera:
+            self.intentar_robar_bandera()
+        
+        self.lock_carrera.release()
+        self.avanzar()
+        time.sleep(Jugador.TIEMPO_ESPERA)
+
+        if valor_a_retornar != None:
+            return valor_a_retornar
+    
 
     def run(self) -> None:
         # Completar con la primera parte de este método
-
+        self.senal_inicio.wait()
+        
         # No modificar lo siguiente
         while self.posicion < 50:
             self.correr_primera_mitad()
@@ -129,7 +173,7 @@ class Carrera(Thread):
     ) -> None:
         super().__init__()
         # Completar
-        self.daemon = "COMPLETAR"
+        self.daemon = False
 
         # No modificar el resto de los atributos
 
@@ -151,8 +195,13 @@ class Carrera(Thread):
         juga_3.agregar_rival(juga_2)
 
     def run(self) -> None:
-        # Completar
-        pass
+        for jugador in self.jugadores:
+            jugador.start()
+        
+        self.senal_inicio.set()
+
+        for jugador in self.jugadores:
+            jugador.join()
 
     # No modificar
     def entregar_ganador(self) -> None:
