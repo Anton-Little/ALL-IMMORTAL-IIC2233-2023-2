@@ -7,29 +7,56 @@ import pickle
 #### ENCRIPTAR ####
 ###################
 def serializar_tortuga(tortuga: Tortuga) -> bytearray:
-    # Completar
-    pass
+    try:
+        bytes = pickle.dumps(tortuga)
+        return bytearray(bytes)
+    except AttributeError as e:
+        raise ValueError()
 
 
 def verificar_rango(mensaje: bytearray, inicio: int, fin: int) -> None:
-    # Completar
-    pass
+    valido_i = inicio > 0
+    valido_f = fin < len(mensaje)
+    valido_orden = inicio < fin
+
+    valido = valido_i and valido_f and valido_orden
+
+    if not valido:
+        raise AttributeError()
+
+    return None
 
 
 def codificar_rango(inicio: int, fin: int) -> bytearray:
-    # Completar
-    pass
+    
+    bytes_inicio = inicio.to_bytes(3, 'big')
+    bytes_final = fin.to_bytes(3, 'big')
+
+    rango_codificado = bytearray(bytes_inicio + bytes_final)
+
+    return rango_codificado
+    
 
 
 def codificar_largo(largo: int) -> bytearray:
-    # Completar
-    pass
+    return bytearray(largo.to_bytes(3, 'big'))
 
 
 def separar_msg(mensaje: bytearray, inicio: int, fin: int) -> List[bytearray]:
-    m_extraido = bytearray()
+    m_extraido = mensaje[inicio:fin+1]
+    if len(m_extraido) % 2 == 1:
+        m_extraido = m_extraido[::-1]
+
+    m_extraido = bytearray(m_extraido)
+
     m_con_mascara = bytearray()
-    # Completar
+    for i in range(len(mensaje)):
+        to_add = mensaje[i]
+        if inicio <= i <= fin: # legal?
+            curr = i - inicio
+            to_add = curr
+        
+        m_con_mascara.append(to_add)
 
     return [m_extraido, m_con_mascara]
 
@@ -52,38 +79,58 @@ def encriptar(mensaje: bytearray, inicio: int, fin: int) -> bytearray:
 #### DESENCRIPTAR ####
 ######################
 def deserializar_tortuga(mensaje_codificado: bytearray) -> Tortuga:
-    # Completar
-    pass
+    try:
+        tortuga = pickle.loads(mensaje_codificado)
+        return tortuga
+    except ValueError as e:
+        raise AttributeError()
 
 
 def decodificar_largo(mensaje: bytearray) -> int:
-    # Completar
-    pass
+    return int(mensaje[:3].hex(), base=16) # It works works
 
 
 def separar_msg_encriptado(mensaje: bytearray) -> List[bytearray]:
-    m_extraido = bytearray()
-    m_con_mascara = bytearray()
-    rango_codificado = bytearray()
-    # Completar
+    largo = decodificar_largo(mensaje)
+    
+    m_extraido = mensaje[3:(3+largo)]
+    if largo % 2 == 1:
+        m_extraido = m_extraido[::-1]
+    m_extraido = bytearray(m_extraido)
+
+    m_con_mascara = bytearray(mensaje[3+largo:-6])
+
+    rango_codificado = bytearray(mensaje[-6:])
 
     return [m_extraido, m_con_mascara, rango_codificado]
 
 
 def decodificar_rango(rango_codificado: bytearray) -> List[int]:
-    inicio = None
-    fin = None
-    # Completar
+    inicio = int(rango_codificado[:3].hex(), base=16)
+    fin = int(rango_codificado[3:6].hex(), base=16)
 
     return [inicio, fin]
 
 
 def desencriptar(mensaje: bytearray) -> bytearray:
-    # Completar
-    pass
+    extraido, con_mascara, rango_codificado = separar_msg_encriptado(mensaje)
+
+    inicio, fin = decodificar_rango(rango_codificado)
+
+    solucion = bytearray()
+    for i in range(len(con_mascara)):
+        b = con_mascara[i]
+        if inicio <= i <= fin:
+            b = extraido[i-inicio]
+        
+        solucion.append(b)
+    
+    return solucion
 
 
 if __name__ == "__main__":
+
+    print("\n\t--------- PROGRAMA ----------")
     # Tortuga
     tama = Tortuga("Tama2")
     print("Nombre: ", tama.nombre)
