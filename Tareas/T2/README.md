@@ -1,5 +1,9 @@
 # Tarea 2: DCConejoChico 🐇💨
 
+OJITO: ¡No se implementa movimiento continuo!
+OJITO: El laberinto se actualiza con FPS no cada vez que algo cambia :P oe igual lo haces eficiente, solo implementar los cambios digo yo, HAZ ESO
+OJITO: Las zanahorias matan lobos xd
+OJITO: Interpreté colisión distinto al enunciado, colisionar A con B es que A intento moverse a la casilla de B o viceversa, esto hace el juego más interesante pues si tengo -,LV,C,- con el conejo quieto, el conejo no muere instantaneamente. 
 
 Un buen ```README.md``` puede marcar una gran diferencia en la facilidad con la que corregimos una tarea, y consecuentemente cómo funciona su programa, por lo en general, entre más ordenado y limpio sea éste, mejor será 
 
