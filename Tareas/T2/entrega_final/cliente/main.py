@@ -15,8 +15,8 @@ from frontend import pixmaps
 
 #from constantes import PORT_DEFECTO, HOST_DEFECTO
 
-HOST_DEFECTO = "172.25.208.1"
-PORT_DEFECTO = 8000
+HOST_DEFECTO = "localhost"
+PORT_DEFECTO = 8005
 
 back_juego = None
 front_juego = None
@@ -42,13 +42,14 @@ if __name__ == "__main__":
     # ----------------- MENU ----------------------------
 
     # Instanciamos nuestro backend y frontend
-    back_menu = backend_menu.BackendMenu(-1, -1)
+    back_menu = backend_menu.BackendMenu(host, port)
     front_menu = frontend_menu.Window()
 
     # Conectamos señales
     front_menu.senal_salir.connect(back_menu.terminar_ejecucion)
     front_menu.senal_ingresar_usuario.connect(back_menu.revisar_usuario)
     
+    back_menu.senal_actualizar_puntajes.connect(front_menu.actualizar_sala_de_fama)
     back_menu.senal_popup.connect(front_menu.popup)
 
     # ----------------- JUEGO ---------------------------

@@ -1,28 +1,11 @@
 # Tarea 2: DCConejoChico 🐇💨
 
-OJITO: ¡No se implementa movimiento continuo!
-OJITO: El laberinto se actualiza con FPS no cada vez que algo cambia :P oe igual lo haces eficiente, solo implementar los cambios digo yo, HAZ ESO
-OJITO: Interpreté colisión distinto al enunciado, colisionar A con B es que A intento moverse a la casilla de B o viceversa, esto hace el juego más interesante pues si tengo -,LV,C,- con el conejo quieto, el conejo no muere instantaneamente. 
-OJITO: Se me hizo más comoda la implementación en mi backend guardando en el tablero todas las entidades que se mueven como
- 'A' + identidad + dirección
-OJITO: Para poner bombas se pausa el juego Y ADEMÁS solo se deja poner en los lugares correctos esto es por diseño
-OJITO: Para poder pausar creé mi propio temporizador
-OJTIO: Cuando el lobo es congelado en la animación queda quieto, o sea, se queda congelado xd, y por enunciado tiene que caminar a la nive jejeje
-OJITO: El conejo camina sobre las explosiones/snow por que si no se muere
-
-Un buen ```README.md``` puede marcar una gran diferencia en la facilidad con la que corregimos una tarea, y consecuentemente cómo funciona su programa, por lo en general, entre más ordenado y limpio sea éste, mejor será 
-
-Para nuestra suerte, GitHub soporta el formato [MarkDown](https://es.wikipedia.org/wiki/Markdown), el cual permite utilizar una amplia variedad de estilos de texto, tanto para resaltar cosas importantes como para separar ideas o poner código de manera ordenada ([pueden ver casi todas las funcionalidades que incluye aquí](https://github.com/adam-p/markdown-here/wiki/Markdown-Cheatsheet))
-
-Un buen ```README.md``` no tiene por que ser muy extenso tampoco, hay que ser **concisos** (a menos que lo consideren necesario) pero **tampoco pueden** faltar cosas. Lo importante es que sea claro y limpio 
-
-**Dejar claro lo que NO pudieron implementar y lo que no funciona a la perfección. Esto puede sonar innecesario pero permite que el ayudante se enfoque en lo que sí podría subir su puntaje.**
-
 ## Consideraciones generales :octocat:
 
-<Descripción de lo que hace y que **_no_** hace la tarea que entregaron junto
-con detalles de último minuto y consideraciones como por ejemplo cambiar algo
-en cierta línea del código o comentar una función>
+¡¡¡ESTA TAREA SE ENCUENTRA INCOMPLETAAAAA!!!!
+USARÉ UN CUPÓN DE ATRASO Y LA ENTREGARÉ COMPLETA 7 de noviembre en la MADRUGADA
+
+<Descripción>
 
 ### Cosas implementadas y no implementadas :white_check_mark: :x:
 
@@ -36,89 +19,73 @@ SINO QUE SE DEBERÁ EXPLICAR QUÉ SE REALIZO DETALLADAMENTE EN CADA ITEM.
 ⚠️⚠️
 
 #### Entrega Final: 46 pts (75%)
-##### ❌✅🟠 Ventana Inicio
-##### ❌✅🟠 Ventana Juego
-##### ❌✅🟠 ConejoChico
-##### ❌✅🟠 Lobos
-##### ❌✅🟠 Cañón de Zanahorias
-##### ❌✅🟠 Bomba Manzana
-##### ❌✅🟠 Bomba Congeladora
-##### ❌✅🟠 Fin del nivel
-##### ❌✅🟠 Fin del Juego
-##### ❌✅🟠 Recoger (G)
-##### ❌✅🟠 Cheatcodes (Pausa, K+I+L, I+N+F)
-##### ❌✅🟠 Networking
-##### ❌✅🟠 Decodificación
-##### ❌✅🟠 Desencriptación
-##### ❌✅🟠 Archivos
-##### ❌✅🟠 Funciones
+##### ✅ Ventana Inicio
+##### ✅ Ventana Juego
+##### ✅ ConejoChico
+##### ✅ Lobos
+##### ✅ Cañón de Zanahorias
+##### ✅ Bomba Manzana
+##### ✅ Bomba Congeladora
+##### 🟠 Fin del nivel
+##### 🟠 Fin del Juego
+##### ✅ Recoger (G)
+##### ✅ Cheatcodes (Pausa, K+I+L, I+N+F)
+##### 🟠 Networking
+##### ✅ Decodificación
+##### ✅ Desencriptación
+##### 🟠 Archivos
+##### ✅ Funciones
 
 
 ## Ejecución :computer:
-El módulo principal de la tarea a ejecutar es  ```archivo.py```. Además se debe crear los siguientes archivos y directorios adicionales:
-1. ```archivo.ext``` en ```ubicación```
-2. ```directorio``` en ```ubicación```
-3. ...
+Para ejecutar la tarea:
+1. Correr desde un terminal propio ```main.py ``` en ```entrega_final -> servidor```
+2. Correr desde otro terminal ```main.py``` en ```entrega_final -> cliente```
 
 
 ## Librerías :books:
 ### Librerías externas utilizadas
 La lista de librerías externas que utilicé fue la siguiente:
 
-1. ```librería_1```: ```función() / módulo```
+1. ```pyqt6```: Por obvias razones
 2. ```librería_2```: ```función() / módulo``` (debe instalarse)
 3. ...
 
 ### Librerías propias
 Por otro lado, los módulos que fueron creados fueron los siguientes:
 
-1. ```librería_1```: Contiene a ```ClaseA```, ```ClaseB```, (ser general, tampoco es necesario especificar cada una)...
-2. ```librería_2```: Hecha para <insertar descripción **breve** de lo que hace o qué contiene>
-3. ...
+1. ```codificacion.py```: Contiene a ```Cryptografo``` la clase que permite codificar/decodificar strings, además contiene 4 clases adicionales: 2 para encriptar/decriptar, 2 para codificar/decodificar
+2. ```pixmaps.py```: Clase de utilidad, es usada para cargar todos los pixmap desde archivo, además combina los pixmap con los fondos, de esa manera el frontend solo se tiene que preocupar de cargar la clase y **NO** se preocupa de manejar archivos, otra ventaja de la clase es que si se carga el nombre del archivo, el frontend no se entera.
+
+3. ```frontend_juego.py```: Maneja el frontend del juego, el backend envía a través de señales el tablero a mostrar y un tablero de porcentajes que representa el porcentaje de movimiento de cada posición, el frontend se encarga de relacionar ese porcentaje con la frame de animación correspondiente.
+4. ```backend_juego.py```: Maneja el backend del juego, es muy extensa, así que DESCRIPCIÓN
+
+5. ```frontend_menu.py```: Maneja el frontend del menu
+6. ```backend_menu.py```: Maneja el backend del menu
+
+7. ```main.py``` (cliente): Se encarga de comunicar los frontend con los backend, además de partir el menu del juego.
+
+8. ```main.py``` (servidor): Se encarga de correr al servidor.
 
 ## Supuestos y consideraciones adicionales :thinking:
 Los supuestos que realicé durante la tarea son los siguientes:
 
-1. <Descripción/consideración 1 y justificación del por qué es válido/a> 
-2. <Descripción/consideración 2 y justificación del por qué es válido/a>
-3. ...
+1. El movimiento entre casillas no es continuo, si bien existe animación, consideré que el espiritu del enunciado se refería a movimiento discreto entre casillas con animaciones cuando se mueven. Justifico esto con el siguiente issue: ISSUE
+2. El laberinto se actualiza con FPS no cada vez que algo cambia :P oe igual lo haces eficiente, solo implementar los cambios digo yo, HAZ ESO
+3. Interpreté colisión distinto al enunciado, colisionar A con B es que A intento moverse a la casilla de B o viceversa, esto hace el juego más interesante pues si tengo por ejemplo **-,LV,C,-** con el conejo quieto, el conejo no muere instantaneamente. 
+4. El caracter que representa las entidades que se mueven es: 'A' + identidad + dirección
+5. Para poner bombas se pausa el juego, esto es por diseño y por que si no se volvía muy estresante jajaja.
+6. Para poder pausar creé mi propio temporizador en BackendJuego TemporizadorConPausa
+7. Cuando el lobo es congelado en la animación queda quieto, o sea, se queda congelado, considero esto razonable.
+8. El conejo puede caminar sobre las explosiones/congelaciones por que de lo contrario se podrían construir caminos y el juego se vuelve mucho más fácil.
+9. Cuando el servidor y el cliente se comunican envían todos los bloques de una, encuentro que esto es razonable, pues ```codificador``` se encarga de separar y juntar bloques. Intenté que se enviarán por separado, pero encontre innecesariamente complicado manejar que pasaba cuando llegaban una cantidad incierta de bloques.
 
 PD: <una última consideración (de ser necesaria) o comentario hecho anteriormente que se quiera **recalcar**>
-
-
--------
-
-
-
-**EXTRA:** si van a explicar qué hace específicamente un método, no lo coloquen en el README mismo. Pueden hacerlo directamente comentando el método en su archivo. Por ejemplo:
-
-```python
-class Corrector:
-
-    def __init__(self):
-          pass
-
-    # Este método coloca un 6 en las tareas que recibe
-    def corregir(self, tarea):
-        tarea.nota  = 6
-        return tarea
-```
-
-Si quieren ser más formales, pueden usar alguna convención de documentación. Google tiene la suya, Python tiene otra y hay muchas más. La de Python es la [PEP287, conocida como reST](https://www.python.org/dev/peps/pep-0287/). Lo más básico es documentar así:
-
-```python
-def funcion(argumento):
-    """
-    Mi función hace X con el argumento
-    """
-    return argumento_modificado
-```
-Lo importante es que expliquen qué hace la función y que si saben que alguna parte puede quedar complicada de entender o tienen alguna función mágica usen los comentarios/documentación para que el ayudante entienda sus intenciones.
 
 ## Referencias de código externo :book:
 
 Para realizar mi tarea saqué código de:
-1. \<link de código>: este hace \<lo que hace> y está implementado en el archivo <nombre.py> en las líneas <número de líneas> y hace <explicación breve de que hace>
+1. Admito que la función de ```pixmaps.py```: ```combinar_pixmaps()``` fue obtenida trás leer mucha documentación, pase casi 2 horas buscando como sacarla de internet + contenidos hasta entender QPainter lol.
 
 ## Descuentos
 La guía de descuentos se encuentra [link](https://github.com/IIC2233/Syllabus/blob/main/Tareas/Bases%20Generales%20de%20Tareas%20-%20IIC2233.pdf).

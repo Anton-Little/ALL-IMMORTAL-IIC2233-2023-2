@@ -65,9 +65,9 @@ class Window(QWidget):
         hbox.addWidget(self.fame_label)
         hbox.addStretch(1)
 
-        texto = self.get_sala_de_fama()
+        texto = "Nada para mostrar todavía"
 
-        fameLabel = QLabel(texto, self)
+        self.salon_label = QLabel(texto)
 
         # ----------------------------------------------------------------------------------
 
@@ -80,7 +80,7 @@ class Window(QWidget):
 
         vbox.addStretch(1)
         vbox.addLayout(hbox)
-        vbox.addWidget(fameLabel)
+        vbox.addWidget(self.salon_label)
         vbox.addStretch(1)
         self.setLayout(vbox)  
 
@@ -107,8 +107,8 @@ class Window(QWidget):
         self.senal_confirmar_iniciar_juego.emit()
         self.hide()
 
-    def get_sala_de_fama(self):
-        return "1. Implementame\n2. Por\n3.favor"
+    def actualizar_sala_de_fama(self, hall):
+        self.salon_label.setText(hall)
 
 class PopupDialog(QDialog):
     def __init__(self, info: str, parent=None):

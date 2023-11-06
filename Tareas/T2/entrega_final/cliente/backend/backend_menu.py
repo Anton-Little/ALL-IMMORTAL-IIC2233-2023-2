@@ -1,14 +1,16 @@
 import socket
 #from constantes import SIZE_BUFFER
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
+from codificacion import Cryptografo
 
+VERBOSE = True
 SIZE_BUFFER = 4096
 
 # Primero, definiremos un QThread personalizado, que recibirá un socket
 # Y se dedicará a escuchar cualquier mensaje de este y enviarlo al componente
 class EscucharThread(QThread):
     # Señal que enviará información del mensaje al componente lógico
-    senal_mensaje_del_servidor = pyqtSignal(str)
+    senal_mensaje_del_servidor = pyqtSignal(bytearray)
     senal2 = pyqtSignal()
     senal3 = pyqtSignal()
 
@@ -19,10 +21,10 @@ class EscucharThread(QThread):
     def run(self):
         print("Levantando el thread que escucha al servidor...")
         while True:
-            data = self.socket.recv(SIZE_BUFFER).decode('utf-8')
+            data = self.socket.recv(SIZE_BUFFER)
 
             # Emitimos la señal con el mensaje decodificado
-            self.senal_mensaje_del_servidor.emit(data)
+            self.senal_mensaje_del_servidor.emit(bytearray(data))
 
 # Clase encargada de todo el tejemaneje de Networking
 #  Es decir, se preocupa de comunicarse con el Servidor
@@ -35,6 +37,8 @@ class BackendNetworking(QObject):
         self.host = host
         self.port = port
 
+        self.criptografo = Cryptografo()
+
         try:
             self.conectar_a_servidor()
             self.escuchar()
@@ -42,8 +46,12 @@ class BackendNetworking(QObject):
             print("Conexión terminada.")
             self.socket_cliente.close()
             exit()
+
+    def init_senales(self, senal_actualizar_puntajes_interno):
+        self.senal_actualizar_puntajes_interno = senal_actualizar_puntajes_interno
     
     def conectar_a_servidor(self):
+        print("Intentando conectarse al servidor...")
         self.socket_cliente.connect((self.host, self.port))
         print("Cliente conectado exitosamente al servidor.")
 
@@ -60,29 +68,80 @@ class BackendNetworking(QObject):
             self.thread.start()
 
     # Aquí procesamos el contenido del mensaje
-    def procesar_mensaje(self, mensaje):
-        print(f"> {mensaje}")
+    def procesar_mensaje(self, codificado: bytearray):
+        if VERBOSE:
+            print("codificado recibido: ", codificado)
+
+        bloques = self.criptografo.separar_bloques(codificado)
+        mensaje = self.criptografo.decodificar_y_decriptar_str(bloques)
+
+        if VERBOSE:
+            print("Mensaje recibido: ", mensaje)
+
+        identificador, info = mensaje.split(":")
+
+        if identificador == "HAL":
+            self.senal_actualizar_puntajes_interno.emit(info)
 
     def mandar_comando(self, comando: str) -> None:
-        self.socket_cliente.send(comando.encode("utf-8"))
+        bloques = self.criptografo.encriptar_y_codificar_str(comando)
+        bloques_juntos = self.criptografo.juntar_bloques(bloques)
+  
+        if VERBOSE:
+            print(f"Enviando: {bloques_juntos}")
+
+        self.socket_cliente.send(bloques_juntos)
 
 
-# En este componente lógico instanciamos el socket para
-# la comunicación, y las funciones de recepción y envío de mensajes.
-# Esta hará uso de nuestro QThread para escuchar mensajes.
+# Backend del menu
 class BackendMenu(QObject):
+    senal_actualizar_puntajes = pyqtSignal(str)
     senal_informar_iniciar_juego = pyqtSignal(str)
     senal_iniciar_juego = pyqtSignal()
 
     senal_popup = pyqtSignal(str)
+
+    # Interno
+    senal_actualizar_puntajes_interno = pyqtSignal(str)
 
     def __init__(self, host: str, port: int) -> None:
         print("Instancia de BackendMenu creado")
         super().__init__()
 
         if host == -1 and port == -1:
-            return
+            return   
+
+        self.senal_actualizar_puntajes_interno.connect(self.actualizar_puntajes)
+
         self.networking = BackendNetworking(host, port)
+        self.networking.init_senales(self.senal_actualizar_puntajes_interno)
+
+        self.info_personas = []
+        # Asumo va aquí
+        self.networking.mandar_comando("REQ:HAL")
+        
+
+    def actualizar_puntajes(self, texto_hall):
+        self.info_personas = []
+
+        puntajes_personas = []
+        for line in texto_hall.split("\n"):
+            usuario, nivel, puntaje = line.split(",")
+            tupla = (puntaje, usuario)
+            puntajes_personas.append(tupla)
+
+            self.info_personas.append((usuario, int(nivel), int(puntaje)))      
+
+        puntajes_personas.sort()
+
+        filtrado = ""
+        i = 1
+        for tupla in puntajes_personas:
+            puntaje, usuario = tupla
+            filtrado += f"{i}. {usuario}: {puntaje} puntos\n"
+            i += 1
+
+        self.senal_actualizar_puntajes.emit(filtrado)
 
     def terminar_ejecucion(self):
         print("Cerrando programa...")
@@ -131,20 +190,5 @@ class BackendMenu(QObject):
     def iniciar_juego(self): # Llamado por FE
         print("El usuario confirmó, ahora a iniciar el juego")
         self.senal_iniciar_juego.emit()
-
-
-from PyQt6.QtCore import QTimer
-if __name__ == "__main__":
-    print("Hello world")
-
-    back = BackendMenu("172.25.208.1", 8000)
-
-    comando = input("Envíe un comando al servidor > ")
-    back.mandar_comando(comando)
-
-    comando = input("Otro >")
-    back.mandar_comando(comando)
-    
-    input("Press Enter to finish...")
 
     

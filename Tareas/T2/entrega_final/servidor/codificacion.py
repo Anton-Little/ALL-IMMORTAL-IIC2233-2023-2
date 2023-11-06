@@ -204,6 +204,8 @@ class Decodificador:
 
 
 # Codifica y Decodifica
+# Esta clase es la creme de la creme del archivo,
+# Su propósito es ser importada
 class Cryptografo:
 
     def __init__(self):
@@ -214,7 +216,7 @@ class Cryptografo:
         self.decodificador = Decodificador()
     
     
-    def encriptar_y_codificar_str(self, mensaje: str) -> bytearray:
+    def encriptar_y_codificar_str(self, mensaje: str) -> list[bytearray]:
         encriptado = self.encriptador.encriptar(self.serializar(mensaje))
 
         codificado = self.codificador.codificar_bytes(encriptado)
@@ -228,7 +230,32 @@ class Cryptografo:
         mensaje = self.deserializar(mensaje_bytes)
 
         return mensaje
+    
+    def juntar_bloques(self, bloques: list) -> bytearray:
+        mensaje_largo = bytearray()
+        for bloque in bloques:
+            mensaje_largo.extend(bloque)
+        return mensaje_largo
+    
+    def separar_bloques(self, bloques_juntos: bytearray) -> list:
+        bloques = []
+        b1 = bloques_juntos[:4]
+        bloques.append(b1)
 
+        bloques_juntos = bloques_juntos[4:]
+        while True:
+            b2 = bloques_juntos[:4]
+            b3 = bloques_juntos[4:40]
+
+            bloques.append(b2)
+            bloques.append(b3)
+            
+            if len(bloques_juntos) > 40:
+                bloques_juntos = bloques_juntos[40:]
+            else:
+                break
+
+        return bloques
 
     def serializar(self, mensaje: str) -> bytearray:
         return bytearray(mensaje.encode(encoding="utf-8"))
@@ -265,7 +292,18 @@ if __name__ == "__main__":
         mensaje = generar_mensaje_random(random.randint(3, 722))
 
         codificado = cryptografo.encriptar_y_codificar_str(mensaje)
-        decodificado = cryptografo.decodificar_y_decriptar_str(codificado)
+
+        juntito = cryptografo.juntar_bloques(codificado)
+        separado = cryptografo.separar_bloques(juntito)
+
+        if separado != codificado:
+            print("oh, oh")
+            print("codificado: ", codificado)
+            print("juntito:    ", juntito)
+            print("separado:   ", separado)
+            exit()
+
+        decodificado = cryptografo.decodificar_y_decriptar_str(separado)
 
         if decodificado != mensaje:
             print("oh, oh")
