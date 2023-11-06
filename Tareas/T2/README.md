@@ -2,8 +2,13 @@
 
 OJITO: ¡No se implementa movimiento continuo!
 OJITO: El laberinto se actualiza con FPS no cada vez que algo cambia :P oe igual lo haces eficiente, solo implementar los cambios digo yo, HAZ ESO
-OJITO: Las zanahorias matan lobos xd
 OJITO: Interpreté colisión distinto al enunciado, colisionar A con B es que A intento moverse a la casilla de B o viceversa, esto hace el juego más interesante pues si tengo -,LV,C,- con el conejo quieto, el conejo no muere instantaneamente. 
+OJITO: Se me hizo más comoda la implementación en mi backend guardando en el tablero todas las entidades que se mueven como
+ 'A' + identidad + dirección
+OJITO: Para poner bombas se pausa el juego Y ADEMÁS solo se deja poner en los lugares correctos esto es por diseño
+OJITO: Para poder pausar creé mi propio temporizador
+OJTIO: Cuando el lobo es congelado en la animación queda quieto, o sea, se queda congelado xd, y por enunciado tiene que caminar a la nive jejeje
+OJITO: El conejo camina sobre las explosiones/snow por que si no se muere
 
 Un buen ```README.md``` puede marcar una gran diferencia en la facilidad con la que corregimos una tarea, y consecuentemente cómo funciona su programa, por lo en general, entre más ordenado y limpio sea éste, mejor será 
 

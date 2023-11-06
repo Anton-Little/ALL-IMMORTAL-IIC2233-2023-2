@@ -5,6 +5,8 @@ from PyQt6.QtCore import pyqtSignal
 import os
 
 class Window(QWidget):
+    senal_confirmar_iniciar_juego = pyqtSignal()
+
     senal_ingresar_usuario = pyqtSignal(str)
     senal_salir = pyqtSignal()
 
@@ -69,11 +71,6 @@ class Window(QWidget):
 
         # ----------------------------------------------------------------------------------
 
-        """
-        Creamos el layout vertical y le agregamos el layout horizontal.
-        Opcionalmente agregamos espaciadores para distribuir los widgets.
-        Notar el juego entre el valor recibido por los espaciadores.
-        """
         vbox = QVBoxLayout()
         vbox.addLayout(lHbox)
         vbox.addStretch(1)
@@ -87,23 +84,34 @@ class Window(QWidget):
         vbox.addStretch(1)
         self.setLayout(vbox)  
 
-    # ---------------------
+    # ----------------- Eventos ----------------------------
+
     def jugar(self) -> None:
         self.senal_ingresar_usuario.emit(self.input.text())
 
     def salir(self) -> None:
         self.senal_salir.emit()
 
-    def popup(self, info) -> None:
+    # --------------- Llamados por señales ------------------
+
+    def popup(self, info: str) -> None:
         popup = PopupDialog(info)
         
         popup.exec()
+
+    def informar_iniciar_juego(self,nombre):
+        popup = PopupDialog(f"¡Preparesé para ingresar!\n{nombre}")
+
+        popup.exec()
+
+        self.senal_confirmar_iniciar_juego.emit()
+        self.hide()
 
     def get_sala_de_fama(self):
         return "1. Implementame\n2. Por\n3.favor"
 
 class PopupDialog(QDialog):
-    def __init__(self, info, parent=None):
+    def __init__(self, info: str, parent=None):
         super().__init__(parent)
 
         self.setWindowTitle("¡Atención!")

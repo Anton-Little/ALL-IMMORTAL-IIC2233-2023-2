@@ -2,12 +2,15 @@ import socket
 #from constantes import SIZE_BUFFER
 from PyQt6.QtCore import QObject, QThread, pyqtSignal
 
-'''
+SIZE_BUFFER = 4096
+
 # Primero, definiremos un QThread personalizado, que recibirá un socket
 # Y se dedicará a escuchar cualquier mensaje de este y enviarlo al componente
 class EscucharThread(QThread):
     # Señal que enviará información del mensaje al componente lógico
     senal_mensaje_del_servidor = pyqtSignal(str)
+    senal2 = pyqtSignal()
+    senal3 = pyqtSignal()
 
     def __init__(self, socket):
         super().__init__()
@@ -20,21 +23,14 @@ class EscucharThread(QThread):
 
             # Emitimos la señal con el mensaje decodificado
             self.senal_mensaje_del_servidor.emit(data)
-'''
 
-
-
-# En este componente lógico instanciamos el socket para
-# la comunicación, y las funciones de recepción y envío de mensajes.
-# Esta hará uso de nuestro QThread para escuchar mensajes.
-class Logica(QObject):
-    senal_popup = pyqtSignal(str)
-
+# Clase encargada de todo el tejemaneje de Networking
+#  Es decir, se preocupa de comunicarse con el Servidor
+class BackendNetworking(QObject):
     def __init__(self, host: str, port: int) -> None:
         super().__init__()
         self.thread = None
 
-        '''print("Inicializando cliente...")
         self.socket_cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.host = host
         self.port = port
@@ -46,10 +42,7 @@ class Logica(QObject):
             print("Conexión terminada.")
             self.socket_cliente.close()
             exit()
-
-        '''
-
-    '''
+    
     def conectar_a_servidor(self):
         self.socket_cliente.connect((self.host, self.port))
         print("Cliente conectado exitosamente al servidor.")
@@ -59,20 +52,37 @@ class Logica(QObject):
         # y creamos uno en caso contrario
         if self.thread is None or not self.thread.isRunning():
             self.thread = EscucharThread(self.socket_cliente)
+
             # Conectamos la señal a una función que procese mensajes
-            self.thread.senal_mensaje_del_servidor.connect(
-                self.procesar_mensaje)
+            self.thread.senal_mensaje_del_servidor.connect(self.procesar_mensaje)
+
             # Empezamos el thread
             self.thread.start()
 
     # Aquí procesamos el contenido del mensaje
-    # Para este ejemplo, solo lo mandamos al frontend
     def procesar_mensaje(self, mensaje):
-        self.senal_update_label.emit(mensaje)
+        print(f"> {mensaje}")
 
     def mandar_comando(self, comando: str) -> None:
         self.socket_cliente.send(comando.encode("utf-8"))
-    '''
+
+
+# En este componente lógico instanciamos el socket para
+# la comunicación, y las funciones de recepción y envío de mensajes.
+# Esta hará uso de nuestro QThread para escuchar mensajes.
+class BackendMenu(QObject):
+    senal_informar_iniciar_juego = pyqtSignal(str)
+    senal_iniciar_juego = pyqtSignal()
+
+    senal_popup = pyqtSignal(str)
+
+    def __init__(self, host: str, port: int) -> None:
+        print("Instancia de BackendMenu creado")
+        super().__init__()
+
+        if host == -1 and port == -1:
+            return
+        self.networking = BackendNetworking(host, port)
 
     def terminar_ejecucion(self):
         print("Cerrando programa...")
@@ -113,14 +123,28 @@ class Logica(QObject):
         razones = self.razones_de_mal_nombre(nombre_usuario)
 
         if razones == []:
-            print("Good name!")
+            self.senal_informar_iniciar_juego.emit(nombre_usuario)
         else:
             mensaje = self.mensaje_desde_razones(razones)
             self.senal_popup.emit(mensaje)
 
-             
+    def iniciar_juego(self): # Llamado por FE
+        print("El usuario confirmó, ahora a iniciar el juego")
+        self.senal_iniciar_juego.emit()
 
 
+from PyQt6.QtCore import QTimer
+if __name__ == "__main__":
+    print("Hello world")
 
-                
+    back = BackendMenu("172.25.208.1", 8000)
 
+    comando = input("Envíe un comando al servidor > ")
+    back.mandar_comando(comando)
+
+    comando = input("Otro >")
+    back.mandar_comando(comando)
+    
+    input("Press Enter to finish...")
+
+    
