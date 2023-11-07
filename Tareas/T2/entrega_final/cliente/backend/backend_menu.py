@@ -1,153 +1,60 @@
-import socket
-#from constantes import SIZE_BUFFER
-from PyQt6.QtCore import QObject, QThread, pyqtSignal
-from codificacion import Cryptografo
 
-VERBOSE = True
-SIZE_BUFFER = 4096
-
-# Primero, definiremos un QThread personalizado, que recibirá un socket
-# Y se dedicará a escuchar cualquier mensaje de este y enviarlo al componente
-class EscucharThread(QThread):
-    # Señal que enviará información del mensaje al componente lógico
-    senal_mensaje_del_servidor = pyqtSignal(bytearray)
-    senal2 = pyqtSignal()
-    senal3 = pyqtSignal()
-
-    def __init__(self, socket):
-        super().__init__()
-        self.socket = socket
-
-    def run(self):
-        print("Levantando el thread que escucha al servidor...")
-        while True:
-            data = self.socket.recv(SIZE_BUFFER)
-
-            # Emitimos la señal con el mensaje decodificado
-            self.senal_mensaje_del_servidor.emit(bytearray(data))
-
-# Clase encargada de todo el tejemaneje de Networking
-#  Es decir, se preocupa de comunicarse con el Servidor
-class BackendNetworking(QObject):
-    def __init__(self, host: str, port: int) -> None:
-        super().__init__()
-        self.thread = None
-
-        self.socket_cliente = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-        self.host = host
-        self.port = port
-
-        self.criptografo = Cryptografo()
-
-        try:
-            self.conectar_a_servidor()
-            self.escuchar()
-        except ConnectionError:
-            print("Conexión terminada.")
-            self.socket_cliente.close()
-            exit()
-
-    def init_senales(self, senal_actualizar_puntajes_interno):
-        self.senal_actualizar_puntajes_interno = senal_actualizar_puntajes_interno
-    
-    def conectar_a_servidor(self):
-        print("Intentando conectarse al servidor...")
-        self.socket_cliente.connect((self.host, self.port))
-        print("Cliente conectado exitosamente al servidor.")
-
-    def escuchar(self):
-        # Revisamos si hay un thread que escucha activo o no,
-        # y creamos uno en caso contrario
-        if self.thread is None or not self.thread.isRunning():
-            self.thread = EscucharThread(self.socket_cliente)
-
-            # Conectamos la señal a una función que procese mensajes
-            self.thread.senal_mensaje_del_servidor.connect(self.procesar_mensaje)
-
-            # Empezamos el thread
-            self.thread.start()
-
-    # Aquí procesamos el contenido del mensaje
-    def procesar_mensaje(self, codificado: bytearray):
-        if VERBOSE:
-            print("codificado recibido: ", codificado)
-
-        bloques = self.criptografo.separar_bloques(codificado)
-        mensaje = self.criptografo.decodificar_y_decriptar_str(bloques)
-
-        if VERBOSE:
-            print("Mensaje recibido: ", mensaje)
-
-        identificador, info = mensaje.split(":")
-
-        if identificador == "HAL":
-            self.senal_actualizar_puntajes_interno.emit(info)
-
-    def mandar_comando(self, comando: str) -> None:
-        bloques = self.criptografo.encriptar_y_codificar_str(comando)
-        bloques_juntos = self.criptografo.juntar_bloques(bloques)
-  
-        if VERBOSE:
-            print(f"Enviando: {bloques_juntos}")
-
-        self.socket_cliente.send(bloques_juntos)
-
+from PyQt6.QtCore import QObject, pyqtSignal
 
 # Backend del menu
+
+
 class BackendMenu(QObject):
     senal_actualizar_puntajes = pyqtSignal(str)
     senal_informar_iniciar_juego = pyqtSignal(str)
-    senal_iniciar_juego = pyqtSignal()
+    senal_iniciar_juego = pyqtSignal(str, int, float)
 
     senal_popup = pyqtSignal(str)
 
     # Interno
     senal_actualizar_puntajes_interno = pyqtSignal(str)
+    senal_usuario_bloqueado = pyqtSignal(str)
 
-    def __init__(self, host: str, port: int) -> None:
+    def __init__(self) -> None:
         print("Instancia de BackendMenu creado")
         super().__init__()
 
-        if host == -1 and port == -1:
-            return   
-
-        self.senal_actualizar_puntajes_interno.connect(self.actualizar_puntajes)
-
-        self.networking = BackendNetworking(host, port)
-        self.networking.init_senales(self.senal_actualizar_puntajes_interno)
+        self.senal_actualizar_puntajes_interno.connect(
+            self.actualizar_puntajes)
+        self.senal_usuario_bloqueado.connect(self.informar_usuario_bloqueado)
 
         self.info_personas = []
         # Asumo va aquí
+
+    def conectar_networking(self, network):
+        self.networking = network
+        network.init_senales_menu(self.senal_actualizar_puntajes_interno,
+                                  self.senal_informar_iniciar_juego,
+                                  self.senal_usuario_bloqueado)
+
+        # Request Hall of fame: Pide los datos para el salón de la fama
         self.networking.mandar_comando("REQ:HAL")
-        
 
-    def actualizar_puntajes(self, texto_hall):
-        self.info_personas = []
-
+    def texto_puntajes(self):
         puntajes_personas = []
-        for line in texto_hall.split("\n"):
-            usuario, nivel, puntaje = line.split(",")
+
+        for trupla in self.info_personas:
+            usuario, nivel, puntaje = trupla
+
             tupla = (puntaje, usuario)
             puntajes_personas.append(tupla)
 
-            self.info_personas.append((usuario, int(nivel), int(puntaje)))      
-
-        puntajes_personas.sort()
+        puntajes_personas.sort(reverse=True)
 
         filtrado = ""
         i = 1
         for tupla in puntajes_personas:
             puntaje, usuario = tupla
-            filtrado += f"{i}. {usuario}: {puntaje} puntos\n"
+            filtrado += f"{i}. {usuario}: {puntaje:.2f} puntos\n"
             i += 1
 
-        self.senal_actualizar_puntajes.emit(filtrado)
+        return filtrado
 
-    def terminar_ejecucion(self):
-        print("Cerrando programa...")
-        exit()
-
-    # Editado
     # Devuelve una lista con las razones de por que el nombre es malo,
     #  de no haber ninguna, retorna una lista vacia.
     def razones_de_mal_nombre(self, nombre: str) -> bool:
@@ -159,13 +66,13 @@ class BackendMenu(QObject):
         mensaje = []
         if not largo_bueno:
             mensaje.append("El largo del mensaje no esta entre 3 y 16")
-        
+
         if not es_alnum:
             mensaje.append("El mensaje no es alfanumérico")
-        
+
         if not alguna_mayuscula:
             mensaje.append("El mensaje no contiene mayusculas")
-        
+
         if not algun_numero:
             mensaje.append("El mensaje no contiene un número")
 
@@ -178,17 +85,53 @@ class BackendMenu(QObject):
 
         return mensaje
 
-    def revisar_usuario(self, nombre_usuario):
+    def terminar_ejecucion(self):  # Llamado desde Frontend
+        print("Cerrando programa...")
+        exit()
+
+    def actualizar_puntajes(self, texto_hall):  # Llamado desde networking
+        self.info_personas = []
+
+        for line in texto_hall.split("\n"):
+            usuario, nivel, puntaje = line.split(",")
+
+            self.info_personas.append((usuario, int(nivel), float(puntaje)))
+
+        filtrado = self.texto_puntajes()
+        self.senal_actualizar_puntajes.emit(filtrado)
+
+    def revisar_usuario(self, nombre_usuario):  # Llamado desde Frontend
         razones = self.razones_de_mal_nombre(nombre_usuario)
 
         if razones == []:
-            self.senal_informar_iniciar_juego.emit(nombre_usuario)
+            # Solo se pregunta al servidor si el usuario esta bloqueado,
+            #   si es que es un nombre de usuario válido
+            self.networking.preguntar_nombre_valido(nombre_usuario)
+            self.nombre_usuario = nombre_usuario
         else:
             mensaje = self.mensaje_desde_razones(razones)
             self.senal_popup.emit(mensaje)
 
-    def iniciar_juego(self): # Llamado por FE
-        print("El usuario confirmó, ahora a iniciar el juego")
-        self.senal_iniciar_juego.emit()
+    # Llamado desde networking
+    def informar_usuario_bloqueado(self, nombre_usuario):
+        self.senal_popup.emit(
+            f"{nombre_usuario} es persona no grata.\n¡No podrá jugar!")
 
-    
+    def nivel_y_puntaje(self, nombre):
+        nivel = 0
+        puntaje = 0
+
+        for trupla in self.info_personas:
+            nombre, niv, pun = trupla
+
+            if nombre == self.nombre_usuario:
+                nivel = niv
+                puntaje = pun
+
+        return (nivel, puntaje)
+
+    def iniciar_juego(self):  # Llamado por Frontend
+        print("El usuario confirmó, ahora a iniciar el juego")
+        nivel, puntaje = self.nivel_y_puntaje(self.nombre_usuario)
+
+        self.senal_iniciar_juego.emit(self.nombre_usuario, nivel, puntaje)

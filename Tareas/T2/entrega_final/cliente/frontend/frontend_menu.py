@@ -1,8 +1,11 @@
+from PyQt6.QtGui import QFont
 from PyQt6.QtWidgets import (QLabel, QPushButton, QApplication, QLineEdit,
-                QHBoxLayout, QVBoxLayout, QDialog, QDialogButtonBox, QWidget)
+                             QHBoxLayout, QVBoxLayout, QDialog,
+                             QDialogButtonBox, QWidget)
 from PyQt6.QtGui import QPixmap
 from PyQt6.QtCore import pyqtSignal
 import os
+
 
 class Window(QWidget):
     senal_confirmar_iniciar_juego = pyqtSignal()
@@ -12,6 +15,7 @@ class Window(QWidget):
 
     def __init__(self) -> None:
         super().__init__()
+        self.kabum = False
 
         W = 800
         H = 600
@@ -21,8 +25,9 @@ class Window(QWidget):
 
         self.setStyleSheet("background-color: pink; color: purple;")
 
-        ruta_imagen = os.path.join('entrega_final', 'assets', 'sprites', 'logo.png')
-        logo_pixmap = QPixmap(ruta_imagen) # TODO: Change this
+        ruta_imagen = os.path.join('entrega_final', 'assets',
+                                   'sprites', 'logo.png')
+        logo_pixmap = QPixmap(ruta_imagen)
         self.logo = QLabel(self)
         self.logo.setPixmap(logo_pixmap)
 
@@ -30,7 +35,7 @@ class Window(QWidget):
         lHbox.addSpacing(1)
         lHbox.addWidget(self.logo)
         lHbox.addSpacing(1)
-        
+
         self.input = QLineEdit(self)
         self.input.setPlaceholderText("Ingrese su nombre de usuario")
         self.input.setStyleSheet("background-color: white;")
@@ -56,7 +61,7 @@ class Window(QWidget):
         bHbox.addWidget(self.button2)
         bHbox.addStretch(1)
 
-        # ------------------------------ Mejores puntuaciones -----------------------------
+        # ------------------------------ Mejores puntuaciones ----------
 
         self.fame_label = QLabel("Mejores Puntuaciones", self)
 
@@ -69,7 +74,7 @@ class Window(QWidget):
 
         self.salon_label = QLabel(texto)
 
-        # ----------------------------------------------------------------------------------
+        # -------------------------------------------------------------
 
         vbox = QVBoxLayout()
         vbox.addLayout(lHbox)
@@ -82,7 +87,7 @@ class Window(QWidget):
         vbox.addLayout(hbox)
         vbox.addWidget(self.salon_label)
         vbox.addStretch(1)
-        self.setLayout(vbox)  
+        self.setLayout(vbox)
 
     # ----------------- Eventos ----------------------------
 
@@ -96,10 +101,10 @@ class Window(QWidget):
 
     def popup(self, info: str) -> None:
         popup = PopupDialog(info)
-        
+
         popup.exec()
 
-    def informar_iniciar_juego(self,nombre):
+    def informar_iniciar_juego(self, nombre):
         popup = PopupDialog(f"¡Preparesé para ingresar!\n{nombre}")
 
         popup.exec()
@@ -110,13 +115,27 @@ class Window(QWidget):
     def actualizar_sala_de_fama(self, hall):
         self.salon_label.setText(hall)
 
+    def servidor_kabum(self):
+        if self.kabum:
+            return
+
+        self.kabum = True
+
+        if self.isVisible():
+            popup = PopupDialog("El Servidor hizo kabum\n\n\tAdios...")
+            popup.exec()
+            self.senal_salir.emit()
+
+
 class PopupDialog(QDialog):
     def __init__(self, info: str, parent=None):
         super().__init__(parent)
 
         self.setWindowTitle("¡Atención!")
 
-        QBtn = QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        ok = QDialogButtonBox.StandardButton.Ok
+        cancel = QDialogButtonBox.StandardButton.Cancel
+        QBtn = ok | cancel
 
         self.buttonBox = QDialogButtonBox(QBtn)
         self.buttonBox.accepted.connect(self.accept)
@@ -127,9 +146,7 @@ class PopupDialog(QDialog):
         self.layout.addWidget(message)
         self.layout.addWidget(self.buttonBox)
         self.setLayout(self.layout)
-        
-        
-from PyQt6.QtGui import QFont
+
 
 if __name__ == "__main__":
     app = QApplication([])

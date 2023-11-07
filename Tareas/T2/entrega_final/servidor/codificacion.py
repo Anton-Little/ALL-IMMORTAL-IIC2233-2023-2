@@ -1,21 +1,26 @@
 ''' codificacion.py
 En este archivo se encuentran las clases:
- Cryptografo, Codificador, Decodificador, Encriptador y Decriptador.
+Cryptografo, Codificador, Decodificador, Encriptador y Decriptador.
 Este archivo fue testeado rigurosamente (ver if __name__ == "__main__")
- para así asegurar que funcionará correctamente, en los usos de la aplicación.
-La estrella del show es Cryptografo, quien busca ser importado por otras clases.
+para así asegurar que funcionará correctamente, en los usos de la aplicación.
+La estrella del show es Cryptografo: busca ser importado por otras clases.
 '''
 
-# La palabra desencriptar no existe en la RAE así que yo la voy a llamar decriptar
+# La palabra desencriptar no existe en la RAE,
+#   así que yo la voy a llamar decriptar
 # Clase encargada de decriptar bytearrays
+
+import random
+
+
 class Decriptador:
-    
+
     def __init__(self):
         pass
 
     def decriptar(self, mensaje_encriptado: bytearray):
         ABC = self.ABC_desde_mensaje_encriptado(mensaje_encriptado)
-        
+
         mensaje = self.juntar_mensaje(ABC, len(mensaje_encriptado)-1)
 
         return mensaje
@@ -37,7 +42,7 @@ class Decriptador:
                 i += step
 
         return mensaje
-        
+
     def ABC_desde_mensaje_encriptado(self, mensaje_encriptado):
         n = mensaje_encriptado[0]
 
@@ -49,9 +54,9 @@ class Decriptador:
         elif n == ord("0"):
             BAC = mensaje_encriptado[1:]
             ABC = self.ABC_desde_BAC(BAC)
-            
+
         return ABC
-    
+
     def obtener_largos(self, XYZ):
         largo = len(XYZ)
 
@@ -59,18 +64,17 @@ class Decriptador:
         if largo % 3 == 0:
             return [tercio, tercio, tercio]
 
-        orden_CBA = ((largo-1)//3)%2
+        orden_CBA = ((largo-1)//3) % 2
         # CBA:  0 1 0 1 0
         #   A:  v ^ v ^ v
         #   B:  v ^ v ^ v
         #   C:  v ^ v ^...
 
         len_A = tercio + (not orden_CBA)
-        len_B = tercio + (largo-1)%3
+        len_B = tercio + (largo-1) % 3
         len_C = tercio + orden_CBA
 
         return [len_A, len_B, len_C]
-
 
     def ABC_desde_ACB(self, ACB):
 
@@ -82,7 +86,7 @@ class Decriptador:
         B = ACB[len_A+len_C:]
 
         return [A, B, C]
-    
+
     def ABC_desde_BAC(self, BAC):
 
         len_A, len_B, len_C = self.obtener_largos(BAC)
@@ -101,7 +105,8 @@ class Encriptador:
     def __init__(self):
         pass
 
-    # Hace zigzag gracias a step, i con (0, 1, 2) corresponde a si pertenece a (A, B, C)
+    # Hace zigzag gracias a step, i con (0, 1, 2)
+    #      corresponde a si pertenece a (A, B, C)
     def separar_mensaje(self, mensaje: bytearray) -> list[bytearray]:
         ABC = [[], [], []]
         i = 0
@@ -138,14 +143,16 @@ class Encriptador:
         return resultado
 
 # Codifica bytearrays
+
+
 class Codificador:
     def __init__(self):
         pass
-        
+
     def codificar_largo(self, largo: int) -> bytearray:
         return bytearray(largo.to_bytes(4, 'big'))
 
-    def crear_bloques(self, mensaje:bytearray) -> list:
+    def crear_bloques(self, mensaje: bytearray) -> list:
         bloques = []
 
         bloque = []
@@ -179,6 +186,8 @@ class Codificador:
 
 # Decodifica bytearrays, aunque es un solo método
 #   la simetría y abstracción es bonita
+
+
 class Decodificador:
 
     def __init__(self):
@@ -214,15 +223,14 @@ class Cryptografo:
 
         self.codificador = Codificador()
         self.decodificador = Decodificador()
-    
-    
+
     def encriptar_y_codificar_str(self, mensaje: str) -> list[bytearray]:
         encriptado = self.encriptador.encriptar(self.serializar(mensaje))
 
         codificado = self.codificador.codificar_bytes(encriptado)
 
         return codificado
-    
+
     def decodificar_y_decriptar_str(self, bloques: list) -> str:
         bytes_encriptados = self.decodificador.decodificar(bloques)
 
@@ -230,13 +238,13 @@ class Cryptografo:
         mensaje = self.deserializar(mensaje_bytes)
 
         return mensaje
-    
+
     def juntar_bloques(self, bloques: list) -> bytearray:
         mensaje_largo = bytearray()
         for bloque in bloques:
             mensaje_largo.extend(bloque)
         return mensaje_largo
-    
+
     def separar_bloques(self, bloques_juntos: bytearray) -> list:
         bloques = []
         b1 = bloques_juntos[:4]
@@ -249,7 +257,7 @@ class Cryptografo:
 
             bloques.append(b2)
             bloques.append(b3)
-            
+
             if len(bloques_juntos) > 40:
                 bloques_juntos = bloques_juntos[40:]
             else:
@@ -259,17 +267,21 @@ class Cryptografo:
 
     def serializar(self, mensaje: str) -> bytearray:
         return bytearray(mensaje.encode(encoding="utf-8"))
-    
+
     def deserializar(self, serializado: bytearray) -> str:
         return serializado.decode(encoding="utf-8")
 
-# ------------------------------------- TESTING ---------------------------------------------------
+# ------------------------------------- TESTING -----------------------------
 
-import random
+
 ABC = "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ _1234567890"
+
+
 def generar_mensaje_random(largo):
-    mensaje = "".join([ABC[random.randint(0,len(ABC)-1)] for _ in range(largo)])
+    mensaje = "".join([ABC[random.randint(0, len(ABC)-1)]
+                      for _ in range(largo)])
     return mensaje
+
 
 def testear_mensaje_peligroso(mensaje_peligroso):
     print("Mensaje:     \t", mensaje_peligroso)
@@ -280,6 +292,7 @@ def testear_mensaje_peligroso(mensaje_peligroso):
 
     decodificado = c.decodificar_y_decriptar_str(codificado)
     print("Decodificado:\t", decodificado)
+
 
 num_tests = 2048
 if __name__ == "__main__":

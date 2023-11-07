@@ -1,554 +1,24 @@
 # Clase encargada de administrar la lógica del juego
 from PyQt6.QtCore import QObject, pyqtSignal, QTimer
 
-import os
-
-CANTIDAD_VIDAS = 3
-TIEMPO_ENTRE_DISPAROS = 3000
-VELOCIDAD_CONEJO = 10
-VELOCIDAD_LOBO_INICIAL = 5
-PONDERADORES_LABERINTO = [1, 0.9, 0.8]
-TIEMPO_BOMBA = 5
-
-DURACION_NIVEL_INICIAL = 120
-VELOCIDAD_ZANAHORIA = 8
-
-FPS = 30
-
-# Temporizador que permite pausar
-class TemporizadorConPausa():
-
-    def __init__(self):
-        self.temporizador = QTimer()
-        self.ms_transcurridos = 0
-
-        self.terminando_incompleto = False
-
-    def conectar(self, funcion):
-        self.funcion = funcion
-        self.temporizador.timeout.connect(funcion)
-
-    def iniciar(self, duracion_ms: int):
-        self.duracion_ms = duracion_ms
-        self.temporizador.start(duracion_ms)
-
-    def detener(self):
-        self.temporizador.stop()
-
-    def borrar(self):
-        self.temporizador.deleteLater()
-
-    def tiempo_restante_ms(self):
-        return self.temporizador.remainingTime()
-
-    # -----------------------------------------------------------
-
-    def pausar(self):
-        self.ms_restantes = self.temporizador.remainingTime()
-        self.temporizador.stop()
-        #print(f"> Pausado con {self.ms_restantes} ms restantes")
-
-    def reanudar(self):
-        if self.temporizador.isActive():
-            return
-
-        if not self.terminando_incompleto:
-            self.temporizador.timeout.connect(self.terminar_incompleto)
-
-        self.temporizador.start(self.ms_restantes)
-        self.terminando_incompleto = True
-        #print(f"> Reanudado con {self.ms_restantes} ms restantes")
-
-    def terminar_incompleto(self):
-        self.temporizador.start(self.duracion_ms)
-        self.temporizador.timeout.disconnect(self.terminar_incompleto)
-
-        self.terminando_incompleto = False
-
-
-# Guarda el laberinto y permite modificarlo, 
-#  solo se usa una instancia de esta clase en el juego a la vez
-class Laberinto:
-    def __init__(self, tablero):
-        self.tablero = tablero
-
-        self.alto = len(tablero)
-        self.ancho = len(tablero[0])
-
-    # Devuelve las posiciónes del caracter en el tablero
-    def posiciones_de(self, caracter: str) -> list:
-        posiciones = []
-
-        for y in range(self.alto):
-            for x in range(self.ancho):
-                c = self.tablero[y][x]
-                if c == caracter:
-                    posiciones.append((x, y))
-
-        return posiciones
-    
-    def contiene_posicion(self, xy: tuple) -> bool:
-        x, y = xy
-
-        valid_y = 0 <= y < self.alto
-        valid_x = 0 <= x < self.ancho
-
-        if valid_x and valid_y:
-            return True
-
-        return False
-    
-    def at(self, xy: tuple) -> str:
-        return self.tablero[xy[1]][xy[0]]
-
-    def set(self, caracter: str, xy: tuple):
-        x, y = xy
-        self.tablero[y][x] = caracter
-
-    def copia_tablero(self) -> list:
-        copia = []
-
-        for y in range(len(self.tablero)):
-            fila = []
-            for x in range(len(self.tablero[0])):
-                fila.append(self.tablero[y][x])
-
-            copia.append(fila)
-
-        return copia
-
-    # Gracias Tarea 1
-    def imprimir_tablero(self):
-        self.tablero = tablero
-
-        filas = len(tablero)
-        columnas = len(tablero[0])
-        tablero = [[str(x) for x in y] for y in tablero]
-        tablero_largo = [[len(x) for x in y] for y in tablero]
-        max_largo = max([max(x) for x in tablero_largo]) + 2
-        tablero_ajustado = [
-            [f"{' '*(max_largo - len(x))}{x}" for x in y] for y in tablero]
-
-        columnas_ = " " * max_largo
-        for indice in range(columnas):
-            indice = str(indice)
-            columnas_ += f"{' '*(max_largo - len(indice))}{indice}"
-
-        print(columnas_)
-        for indice in range(filas):
-            indice = str(indice)
-            fila = f"{' '*(max_largo - len(indice))}{indice}"
-
-            fila += " " + "".join(tablero_ajustado[int(indice)])
-            print(fila)
-        print()
-        
-    
-# Clase que se encarga de cargar laberintos desde un archivo
-class CargadorDeLaberintos:
-
-    def __init__(self):
-        pass
-
-    def tablero_desde_lineas(self, splits):
-        tablero = []
-
-        for linea in splits:
-            fila = linea.split(",")[:16]
-            tablero.append(fila)
-
-        return tablero
-
-    def cargar_laberinto(self, nombre):
-        ruta_laberinto = os.path.join("entrega_final", "assets", "laberintos", nombre) # TODO: LOOK
-
-        nuevo_tablero = []
-        with open(ruta_laberinto) as file:
-            data = file.read()
-            lineas = data.split("\n")[:16]
-
-            nuevo_tablero = self.tablero_desde_lineas(lineas)
-
-        return nuevo_tablero
-
-
-# Todas las entidades se mueven de la misma manera
-#  Avanzan en una dirección hasta chocar.
-class EntidadQueSeMueve():
-    def __init__(self, pos: tuple, laberinto: Laberinto, velocidad: float):
-        self.x, self.y = pos
-        self.posicion_inicial = (self.x, self.y)
-        self.laberinto = laberinto
-        self.tiempo_movimiento_ms = int(1000/velocidad)
-
-        self.caracter_tapado = "-"
-        self.caracter_identidad = laberinto.at(pos)[0]
-
-        self.moviendose = False
-        # Lo que no es una casilla caminable será una colisión
-        self.caracteres_caminables = ["-", "E", "BM", "BC"]
-
-        self.temporizador_moverse = QTimer()
-        self.temporizador_moverse.timeout.connect(self.moverse)
-        
-    def iniciar_movimiento(self, direccion):
-        if self.moviendose:
-            # Se intentó empezar un movimiento, pero ya se estaba moviendo
-            return
-
-        self.temporizador_moverse.start(self.tiempo_movimiento_ms)
-        self.moviendose = True
-        self.direccion = direccion
-
-        self.laberinto.set(self.caracter, self.posicion)
-    
-    def puede_dar_un_paso(self, laberinto):
-        nueva_pos = self.sumar_vectores(self.posicion, self.direccion)
-
-        if not laberinto.contiene_posicion(nueva_pos):
-            return False
-
-        destino = laberinto.at(nueva_pos)
-
-        return (destino in self.caracteres_caminables)
-    
-    def moverse_en_laberinto(self):
-        self.laberinto.set(self.caracter_tapado, self.posicion)
-
-        self.x += self.direccion[0]
-        self.y += self.direccion[1]
-
-        self.caracter_tapado = self.laberinto.at(self.posicion)
-        self.laberinto.set(self.caracter, self.posicion)
-
-    def moverse(self):
-        if not self.moviendose:
-            return
-
-        if not self.puede_dar_un_paso(self.laberinto):
-            nueva_pos = self.sumar_vectores(self.posicion, self.direccion)
-
-            if self.laberinto.contiene_posicion(nueva_pos):
-                self.manejar_colision(self.laberinto.at(nueva_pos))
-            else:
-                self.manejar_colision([None])
-
-            return
-        
-        self.moverse_en_laberinto()
-
-        # Muyyyyy QOL
-        '''
-        if(not self.puede_dar_un_paso(self.laberinto)):
-            self.moviendose = False
-            self.temporizador_moverse.stop()
-            print("Ufff hubiera chocado, menos mal me detení")
-        '''
-
-    def manejar_colision(self, c: str):
-        self.moviendose = False
-        self.temporizador_moverse.stop()
-
-    def kill(self):
-        self.moviendose = False
-        self.temporizador_moverse.stop()
-        self.temporizador_moverse.deleteLater()
-
-    # Devuelve el porcentaje del temporizador que ha transcurrido
-    # 0%   -> No se esta moviendo
-    # 99%  -> Apunto de acabarse el temporizador
-    def porcentaje(self):
-        if self.moviendose == False:
-            return 0
-
-        porcentaje_restante = self.temporizador_moverse.remainingTime() / self.tiempo_movimiento_ms
-        porcentaje_transcurrido = 1 - porcentaje_restante
-
-        return round(porcentaje_transcurrido, 2)
-    
-    def es_conejo(c: str):
-        if len(c) < 3:
-            return c == "C"
-    
-        return c[1] == "C"
-    
-    def es_lobo(c: str):
-        if len(c) < 3:
-            return c[0] == "L"
-    
-        return c[:2] == "AL" or c[:3] == "SAL"
-    
-    def es_zanahoria(c: str):
-        if len(c) < 3:
-            return c == "Z"
-        return c[1] == "Z"
-    
-    CHR_DIR = {(+1, 0): "R", (-1, 0): "L", (0, +1): "D", (0, -1): "U"}
-    @property
-    def caracter(self):
-        if self.direccion == (0, 0):
-            return self.caracter_identidad
-
-        caracter_direccion = EntidadQueSeMueve.CHR_DIR[self.direccion]
-        return 'A' + self.caracter_identidad + caracter_direccion
-        # Ejemplos: 
-        # lobo horizontal moviendose a la derecha: ALR
-        # Conejo moviendose hacia arriba ACU
-    
-    @property
-    def posicion(self):
-        return (self.x, self.y)
-    
-    def sumar_vectores(self, a, b):
-        return (a[0] + b[0], a[1] + b[1])
-        
-
-class ConejoChico(EntidadQueSeMueve):
-    def __init__(self, laberinto: Laberinto):
-        pos = laberinto.posiciones_de('C')[0]
-
-        self.vidas = CANTIDAD_VIDAS
-
-        super().__init__(pos, laberinto, VELOCIDAD_CONEJO)
-
-        self.immortal = False
-        self.caracteres_caminables.extend(["SNW", "EXP"])
-
-    def init_senales(self, senal_terminar_juego, senal_conejo_en_S):
-        self.senal_terminar_juego = senal_terminar_juego
-        self.senal_conejo_en_S = senal_conejo_en_S
-
-    def manejar_colision(self, c: str):
-        if EntidadQueSeMueve.es_lobo(c) or EntidadQueSeMueve.es_zanahoria(c):
-            if self.vidas > 1:
-                self.perder_vida()
-            else:
-                self.senal_terminar_juego.emit()
-        elif c == "S":
-            self.senal_conejo_en_S.emit()
-        else:
-            self.laberinto.set(self.caracter_identidad, self.posicion)
-            super().manejar_colision(c)
-
-    def perder_vida(self):
-        self.laberinto.set('-', self.posicion)
-
-        self.x, self.y = self.posicion_inicial
-
-        if not self.immortal:
-            self.vidas -= 1
-
-        self.laberinto.set(self.caracter, self.posicion)
-
-
-
-class Lobo(EntidadQueSeMueve):
-    velocidad_lobo = 3.14 # Variable de la clase
-
-    def __init__(self, laberinto, posicion):
-        caracter = laberinto.at(posicion)
-
-        super().__init__(posicion, laberinto, Lobo.velocidad_lobo)
-    
-        if caracter == "LH":
-            self.horizontal = True
-            self.direccion = (+1, 0)
-        else: # Lobo vertical
-            self.horizontal = False
-            self.direccion = (0, -1)
-
-        self.caracteres_caminables.append("SNW")
-        self.iniciar_movimiento(self.direccion)
-
-    def init_senales(self, senal_colisione_con_conejo, senal_mori):
-        self.senal_colisione_con_conejo = senal_colisione_con_conejo
-        self.senal_mori = senal_mori
-
-    def manejar_colision(self, c: str):
-        if EntidadQueSeMueve.es_conejo(c):
-            self.senal_colisione_con_conejo.emit(self.caracter)
-            return
-        elif Bomba.es_explosion(c):
-            self.laberinto.set('-', self.posicion)
-            self.senal_mori.emit(self)
-            self.kill()
-
-        self.direccion = (-self.direccion[0], -self.direccion[1])
-
-    # No es buena idea aquí usar una property, 
-    #   pues tendría que hacerlo desde la clase padre
-    def modificar_caracter_tapado(self, c):
-        if Bomba.es_congelacion(c):
-            self.congelar()
-
-        self.caracter_tapado = c
-
-    # Overload con el único propósito de interacción nieve/lobo
-    def moverse(self):
-        super().moverse()
-
-        if Bomba.es_congelacion(self.caracter_tapado):
-            self.congelar()
-
-    def congelar(self):
-        self.ralentizar()
-        self.laberinto.set("S" + self.caracter, self.posicion)
-
-    # No acumulable
-    def ralentizar(self):
-        self.temporizador_moverse.stop()
-
-        self.velocidad_lobo = Lobo.velocidad_lobo * 0.75
-        self.tiempo_movimiento_ms = int(1000/self.velocidad_lobo)
-
-        self.temporizador_moverse.start(self.tiempo_movimiento_ms)
-        
-
-class Zanahoria(EntidadQueSeMueve):
-
-    def __init__(self, laberinto, posicion, direccion):
-        super().__init__(posicion, laberinto, VELOCIDAD_ZANAHORIA)
-
-        self.direccion = direccion
-        self.caracter_identidad = "Z"
-        self.muerta = False
-
-        self.iniciar_movimiento(self.direccion)
-
-    def init_senales(self, senal_colisione_con_conejo):
-        self.senal_colisione_con_conejo = senal_colisione_con_conejo
-
-
-    def manejar_colision(self, c: str):
-        if EntidadQueSeMueve.es_conejo(c):
-            self.senal_colisione_con_conejo.emit(self.caracter)
-            return
-
-        self.muerta = True
-        self.laberinto.set(self.caracter_tapado, self.posicion)
-
-        super().manejar_colision(c)
-        
-class Canon:
-
-    DIRECCIONES_CANON = {"CU": (0, -1), "CD": (0, 1), "CR": (1, 0), "CL": (-1, 0)}
-    def __init__(self, laberinto, posicion):
-        self.laberinto = laberinto
-        self.posicion = posicion
-
-        self.caracter = laberinto.at(posicion)
-
-        self.tiempo_diparo_ms = TIEMPO_ENTRE_DISPAROS
-
-        self.direccion_disparo = Canon.DIRECCIONES_CANON[self.caracter]
-
-    def init_senales(self, senal_colisione_con_conejo):
-        self.senal_colisione_con_conejo = senal_colisione_con_conejo
-
-
-    def disparar(self):
-        pos_zanahoria = (self.posicion[0]+self.direccion_disparo[0], self.posicion[1]+self.direccion_disparo[1])
-
-        c = self.laberinto.at(pos_zanahoria)
-        if c == "-":
-            z = Zanahoria(self.laberinto, pos_zanahoria, self.direccion_disparo)
-            self.laberinto.set(z.caracter, (z.x, z.y))
-            return z
-        elif EntidadQueSeMueve.es_conejo(c):
-            print("Zanahoria nacio en conejo")
-            self.senal_colisione_con_conejo.emit("Z")
-            return None
-        else:
-            #print("Se intento disparar una zanahoria, pero el lugar estaba ocupado por", c)
-            return None
-        
-    def es_canon(c: str) -> bool:
-        return c in Canon.DIRECCIONES_CANON.keys()
-
-
-class Bomba():
-    
-    def __init__(self, laberinto: Laberinto, caracter: str, posicion: tuple, senal_corregir_lobo):
-        self.laberinto = laberinto
-        self.posicion = posicion
-        self.caracter = caracter
-        self.senal_corregir_lobo = senal_corregir_lobo
-
-        self.duracion_ms = TIEMPO_BOMBA*1000
-        self.temporizador = TemporizadorConPausa()
-        self.temporizador.conectar(self.limpiar)
-
-        self.celdas_marcadas = []
-
-        self.explotando = False
-
-
-    def marcar(self, xy: tuple):
-        c = self.laberinto.at(xy)
-        self.celdas_marcadas.append(xy)
-
-        if EntidadQueSeMueve.es_lobo(c):
-            self.senal_corregir_lobo.emit(xy, self.caracter)
-            return
-
-        
-        self.laberinto.set(self.caracter, xy)
-
-    def marcar_en_dirección(self, direccion):
-        x, y = self.posicion
-        while self.laberinto.contiene_posicion((x, y)):
-            c = self.laberinto.at((x, y))
-
-            if c == "P" or Canon.es_canon(c):
-                break
-
-            self.marcar((x, y))
-            x += direccion[0]
-            y += direccion[1]
-
-    # Se marca el tablero en 4 direcciones
-    def explosion(self):
-        self.marcar_en_dirección((0, +1))
-        self.marcar_en_dirección((0, -1))
-        self.marcar_en_dirección((+1, 0))
-        self.marcar_en_dirección((-1, 0))
-
-        self.temporizador.iniciar(self.duracion_ms)
-        self.explotando = True
-
-    def limpiar(self):
-
-        for pos in self.celdas_marcadas:
-            c = self.laberinto.at(pos)
-
-            if EntidadQueSeMueve.es_lobo(c):
-                self.senal_corregir_lobo.emit(pos, '-')
-                continue
-
-            self.laberinto.set('-', pos)
-
-        self.temporizador.detener() # al cambiar de nivel se matan las bombas
-        self.explotando = False
-
-    def kill(self):
-        self.temporizador.detener()
-        self.temporizador.borrar()
-        self.explotando = False
-
-    def es_explosion(c: str) -> bool:
-        return c == "EXP"
-    
-    def es_congelacion(c: str) -> bool:
-        return c == "SNW"
+from parametros import ANCHO_LABERINTO, LARGO_LABERINTO, CANTIDAD_VIDAS, VELOCIDAD_LOBO, PUNTAJE_LOBO, PUNTAJE_INF, TIEMPO_ENTRE_DISPAROS, PONDERADORES_LABERINTO, DURACION_NIVEL_INICIAL, FPS
+
+# Todo esto va a fallar xd
+from backend.entidades import ConejoChico, Lobo, Zanahoria, Canon, Bomba
+from backend.temporizador import TemporizadorConPausa
+from backend.laberintos import Laberinto, CargadorDeLaberintos
+
+# Esta clase es bien grande no le voy a mentir
+# Pero esta a cargo de practicamente todo lo importante:P
 
 
 class BackendJuego(QObject):
     senal_actualizar_inventario = pyqtSignal(list)
-    senal_actualizar_estado_partida = pyqtSignal(int, str)
+    senal_actualizar_estado_partida = pyqtSignal(int, str, int, float)
     senal_actualizar_laberinto = pyqtSignal(list, list)
-    senal_mostrar_termino_juego = pyqtSignal()
-    senal_juego_terminado_bien = pyqtSignal()
-    
+    senal_mostrar_termino_juego = pyqtSignal(str)
+    senal_juego_terminado_bien = pyqtSignal(str)
+
     senal_lobo_murio = pyqtSignal(Lobo)
     senal_corregir_lobo = pyqtSignal(tuple, str)
 
@@ -570,25 +40,53 @@ class BackendJuego(QObject):
 
         self.historial_teclas = []
         self.juego_pausado = False
-    
+
+        self.vidas_memoria = None
+        self.inventario_memoria = None
+
+    def conectar_networking(self, network):  # Llamado por Main
+        self.networking = network
+
+    def iniciar(self, nombre_usuario, nivel_completado):  # Llamado por Main
+        self.nombre_usuario = nombre_usuario
+        if nivel_completado == 3:
+            nivel_completado = 0
+
+        self.ir_a_nivel(nivel_completado+1)
+
+    def corregir_vidas_e_inventario(self):
+        if self.vidas_memoria != None:
+            self.conejo.vidas = self.vidas_memoria
+        else:
+            self.conejo.vidas = max(1, CANTIDAD_VIDAS - self.nivel + 1)
+
+        if self.inventario_memoria != None:
+            self.inventario = self.inventario_memoria[:]
+
     def crear_nuevo_nivel(self, nombre_nivel: str):
         self.inventario = []
-        self.laberinto = Laberinto(self.cargador.cargar_laberinto(nombre_nivel))
+        self.laberinto = Laberinto(
+            self.cargador.cargar_laberinto(nombre_nivel))
 
         self.conejo = ConejoChico(self.laberinto)
         self.senal_colisione_con_conejo.connect(self.conejo.manejar_colision)
-        self.conejo.init_senales(self.senal_terminar_juego, self.senal_conejo_en_S)
+        self.conejo.init_senales(
+            self.senal_terminar_juego, self.senal_conejo_en_S)
 
         self.crear_entidades()
         self.bombas = []
+        self.lobos_matados = 0
+
+        self.corregir_vidas_e_inventario()
 
     def nuevo_nivel_senales(self):
-        self.senal_actualizar_laberinto.emit(self.laberinto.tablero, [[0]*16]*16)
+        self.senal_actualizar_laberinto.emit(
+            self.laberinto.tablero, Laberinto.tablero_lleno_de(0))
         self.senal_actualizar_inventario.emit(self.inventario)
-        
+
         self.temporizador_refrescar = QTimer()
         self.temporizador_refrescar.timeout.connect(self.emitir_actualizacion)
-        self.temporizador_refrescar.start(1000//FPS) # FPS!!!
+        self.temporizador_refrescar.start(1000//FPS)  # FPS!!!
 
         self.temporizador_juego = TemporizadorConPausa()
         self.temporizador_juego.conectar(self.senal_terminar_juego.emit)
@@ -597,7 +95,7 @@ class BackendJuego(QObject):
     def set_constantes_nivel(self):
         # Nivel 1
         duracion = DURACION_NIVEL_INICIAL
-        velocidad_lobo = VELOCIDAD_LOBO_INICIAL
+        velocidad_lobo = VELOCIDAD_LOBO
 
         for i in range(0, self.nivel):
             duracion *= PONDERADORES_LABERINTO[i]
@@ -606,8 +104,8 @@ class BackendJuego(QObject):
         self.duracion_nivel = duracion
         self.velocidad_lobo = velocidad_lobo
 
+    NIVELES = {1: "tablero_1.txt", 2: "tablero_2.txt", 3: "tablero_3.txt"}
 
-    NIVELES = {1: "tablero_testeo.txt", 2: "tablero_2.txt", 3: "tablero_3.txt"}
     def ir_a_nivel(self, nivel):
         self.nivel = nivel
         self.set_constantes_nivel()
@@ -615,18 +113,21 @@ class BackendJuego(QObject):
         self.crear_nuevo_nivel(BackendJuego.NIVELES[nivel])
 
         self.nuevo_nivel_senales()
-    
+
     def tablero_porcentajes(self):
         tablero = []
 
-        for y in range(16):
-            tablero.append([0]*16)
+        for y in range(LARGO_LABERINTO):
+            fila = []
+            for x in range(ANCHO_LABERINTO):
+                fila.append(0)
+            tablero.append(fila)
 
         cx, cy = self.conejo.posicion
         tablero[cy][cx] = self.conejo.porcentaje()
 
         for lobo in self.lobos:
-            x,y = lobo.posicion
+            x, y = lobo.posicion
             tablero[y][x] = lobo.porcentaje()
 
         return tablero
@@ -638,14 +139,15 @@ class BackendJuego(QObject):
         self.canones = []
         self.zanahorias = []
 
-        for y in range(self.laberinto.alto):
-            for x in range(self.laberinto.ancho):
+        for y in range(LARGO_LABERINTO):
+            for x in range(ANCHO_LABERINTO):
                 pos = (x, y)
                 c = self.laberinto.at(pos)
 
                 if c in ["LH", "LV"]:
                     lobito = Lobo(self.laberinto, pos)
-                    lobito.init_senales(self.senal_colisione_con_conejo, self.senal_lobo_murio)
+                    lobito.init_senales(
+                        self.senal_colisione_con_conejo, self.senal_lobo_murio)
                     self.lobos.append(lobito)
                 elif Canon.es_canon(c):
                     canon = Canon(self.laberinto, pos)
@@ -659,7 +161,7 @@ class BackendJuego(QObject):
 
         self.temporizador_canones = TemporizadorConPausa()
         self.temporizador_canones.conectar(self.actualizar_canones)
-        self.temporizador_canones.iniciar(TIEMPO_ENTRE_DISPAROS)
+        self.temporizador_canones.iniciar(TIEMPO_ENTRE_DISPAROS*1000)
 
     def actualizar_canones(self):
         for canon in self.canones:
@@ -681,7 +183,7 @@ class BackendJuego(QObject):
 
     # Borra toda la información del nivel
     def destruir_nivel(self):
-        
+
         for e in self.entidades:
             e.kill()
 
@@ -704,13 +206,13 @@ class BackendJuego(QObject):
             self.conejo.caracter_tapado = "-"
 
             self.agregar_a_inventario(item_conejo)
-            
 
     def agregar_a_inventario(self, elemento):
         self.inventario.append(elemento)
-        self.senal_actualizar_inventario.emit(self.inventario[:]) # Envía una copia
+        self.senal_actualizar_inventario.emit(
+            self.inventario[:])  # Envía una copia
 
-    def remover_de_inventario(self, indice):  
+    def remover_de_inventario(self, indice):
         i2 = []
         for i in range(len(self.inventario)):
             if i == indice:
@@ -743,7 +245,6 @@ class BackendJuego(QObject):
         print("> Cheat I-N-F activado <")
         self.conejo.immortal = True
 
-
     def revisar_cheats(self):
         if len(self.historial_teclas) < 3:
             return
@@ -754,12 +255,35 @@ class BackendJuego(QObject):
         elif ultimos_3 == "INF":
             self.cheat_vidas_infinitas()
 
+    # Sacado de entrega intermedia
+    def calcular_puntaje(self, tiempo: int, vidas: int, cantidad_lobos: int, PUNTAJE_LOBO: int) -> float:
+        if cantidad_lobos == 0:
+            return (0.0)
 
-    # ------------------------ Llamados por señales --------------------------
+        p = tiempo * vidas / (cantidad_lobos * PUNTAJE_LOBO)
+        return round(p, 2)
+
+    def calcular_puntaje_nivel(self):
+        if self.conejo.immortal:
+            return PUNTAJE_INF
+
+        t = self.temporizador_juego.tiempo_restante_ms() // 1000
+        v = self.conejo.vidas
+        c = self.lobos_matados
+        p = PUNTAJE_LOBO
+
+        return self.calcular_puntaje(t, v, c, p)
+
+    # ---------------------- Llamados por señales --------------------------
 
     def emitir_actualizacion(self):
-        vidas_txt = str([self.conejo.vidas, "INFINITY!!!"][self.conejo.immortal])
-        self.senal_actualizar_estado_partida.emit(self.temporizador_juego.tiempo_restante_ms()//1000, vidas_txt)
+        tiempo_restante = self.temporizador_juego.tiempo_restante_ms()//1000
+        vidas_txt = str([self.conejo.vidas, "INFINITY!!!"]
+                        [self.conejo.immortal])
+        puntaje_falso = float(self.calcular_puntaje_nivel())
+
+        self.senal_actualizar_estado_partida.emit(
+            tiempo_restante, vidas_txt, self.lobos_matados, puntaje_falso)
 
         tablero = self.laberinto.copia_tablero()
         tablero_porcentajes = self.tablero_porcentajes()
@@ -767,11 +291,17 @@ class BackendJuego(QObject):
         self.senal_actualizar_laberinto.emit(tablero, tablero_porcentajes)
 
     def nivel_completado(self):
-        print("Nivel completado, en el futuro, le mandaría cosas al servidor")
+        puntaje_nivel = self.calcular_puntaje_nivel()
+        self.networking.nivel_completado(
+            self.nombre_usuario, self.nivel, puntaje_nivel)
+
+        self.vidas_memoria = self.conejo.vidas
+        self.inventario_memoria = self.inventario[:]
+
         self.destruir_nivel()
 
         if self.nivel == 3:
-            self.senal_juego_terminado_bien.emit()
+            self.senal_juego_terminado_bien.emit(self.nombre_usuario)
             return
 
         self.ir_a_nivel(self.nivel+1)
@@ -779,16 +309,17 @@ class BackendJuego(QObject):
     def terminar_juego(self):
         self.destruir_nivel()
 
-        self.senal_mostrar_termino_juego.emit()
+        self.senal_mostrar_termino_juego.emit(self.nombre_usuario)
 
-    def lobo_murio(self, lobo):
+    def lobo_murio(self, lobo):  # Llamado por senal_lobo_murio
         self.lobos.remove(lobo)
         self.entidades.remove(lobo)
-        
-        print("Murio un lobo, en el fúturo cambiaría el puntaje")
 
+        self.lobos_matados += 1
 
-    # Son las 2AM no se por que estoy corrigiendo este bug en vez de hacer networking
+    # Son las 2AM no se,
+    #   por que estoy corrigiendo este bug en vez de hacer networking
+
     def corregir_lobo(self, pos: tuple, caracter: str):
         for lobo in self.lobos:
             if lobo.posicion == pos:
@@ -804,8 +335,9 @@ class BackendJuego(QObject):
         elif caracter == "BC":
             caracter = "SNW"
 
-        xy = (yx[1], yx[0]) # xd
-        bomba = Bomba(self.laberinto, caracter, xy, self.senal_corregir_lobo)
+        xy = (yx[1], yx[0])  # xd
+        bomba = Bomba(self.laberinto, caracter, xy,
+                      self.conejo, self.senal_corregir_lobo)
         bomba.explosion()
 
         self.bombas.append(bomba)
@@ -815,19 +347,19 @@ class BackendJuego(QObject):
             self.temporizador_canones.pausar()
             self.temporizador_juego.pausar()
             self.temporizador_refrescar.stop()
-   
+
             for e in self.entidades:
                 if e.moviendose:
                     e.temporizador_moverse.stop()
             for b in self.bombas:
                 if b.explotando:
                     b.temporizador.pausar()
-            
-        else: # Resumir
+
+        else:  # Resumir
             self.temporizador_canones.reanudar()
             self.temporizador_juego.reanudar()
             self.temporizador_refrescar.start()
-   
+
             for e in self.entidades:
                 if e.moviendose:
                     e.temporizador_moverse.start()
@@ -838,14 +370,14 @@ class BackendJuego(QObject):
 
         self.juego_pausado = not self.juego_pausado
 
-
     def salir(self):
-        print("Adios...")
+        print("Cerrando ventana juego...")
         exit()
 
     DIRECCIONES = {'D': (1, 0), 'A': (-1, 0), 'W': (0, -1), 'S': (0, 1)}
+
     def procesar_tecla(self, tecla):
-        
+
         if tecla in BackendJuego.DIRECCIONES.keys():
             self.conejo.iniciar_movimiento(BackendJuego.DIRECCIONES[tecla])
         elif tecla == "G":
@@ -856,5 +388,3 @@ class BackendJuego(QObject):
         self.historial_teclas.append(tecla)
 
         self.revisar_cheats()
-
-    
