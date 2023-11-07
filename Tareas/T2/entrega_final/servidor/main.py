@@ -1,7 +1,7 @@
 # Gracias a Rodolfo Palma (en los contenidos) por el código
 
 import socket
-from threading import Thread
+from threading import Thread, Lock
 from codificacion import Cryptografo
 import os
 import sys
@@ -10,6 +10,10 @@ import json
 # Las uso todas, pero nooooo usar * es mala practica >:(
 from constantes import (SIZE_BUFFER, MAX_CONEXIONES_SERVIDOR,
                         VERBOSE, ruta_puntajes, ruta_bloqueados)
+
+
+# Encuentro demasiado innecesario este lock
+lock_procesando_respuesta = Lock()
 
 
 def json_dame_host():
@@ -60,6 +64,7 @@ def obtener_puntajes():
 def escuchar_cliente(socket_cliente: socket.socket) -> None:
     criptografo = Cryptografo()
 
+   
     while True:
         try:
             if VERBOSE:
@@ -76,6 +81,10 @@ def escuchar_cliente(socket_cliente: socket.socket) -> None:
 
             action, info = mensaje.split(":")
 
+            # Es que esta cuestión ni siquiera es un thread, por que rayos me piden usar un lock
+            # Más encima estas acciones toman nanosegundos...
+            lock_procesando_respuesta.acquire()
+
             respuesta = ""
             if action == "REQ":  # Request / Pedir datos
                 respuesta = manejar_REQ(info)
@@ -85,6 +94,8 @@ def escuchar_cliente(socket_cliente: socket.socket) -> None:
                 manejar_STR(info)
             else:
                 print(f"No se sabe que hacer frente a '{mensaje}'")
+
+            lock_procesando_respuesta.release()
 
             if respuesta != "" and respuesta != None:
                 bloques = criptografo.encriptar_y_codificar_str(respuesta)
