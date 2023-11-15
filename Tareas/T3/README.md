@@ -1,5 +1,7 @@
 # Tarea 3: DCCine 🎬🎥
 
+Encuentro absolutamente insólito el tener que haber sacado todos los -> set por que si no sacaba tarea mínima, dios mío
+
 
 OJITO: Asumí que no pueden existir dos películas con el mismo título.
 OJITO: Importe math para el ceil

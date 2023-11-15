@@ -12,11 +12,10 @@ from typing import Generator
 # uwu
 from utilidades import Peliculas, Funciones, Reservas, Personas
 
-
 # Muy util:
 def generador_vacio():
-    return (vacio for vacio in []) # AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
-
+    # Lolazo
+    return (vacio for vacio in "")
 
 def peliculas_genero(generador_peliculas: Generator, genero: str) -> Generator:
     filtrado = filter(lambda p: p.genero == genero, generador_peliculas)
@@ -83,7 +82,7 @@ def normalizar_fechas(generador_funciones: Generator) -> Generator:
     return (f for f in mapeado)
     
 
-def personas_reservas(generador_reservas: Generator) -> set:
+def personas_reservas(generador_reservas: Generator):
     return {r.id_persona for r in generador_reservas} 
 
 
@@ -159,7 +158,7 @@ def fechas_funciones_pelicula(generador_peliculas: Generator, generador_funcione
     return (f.fecha for f in funciones)
 
 
-def paso_diccionario_generos(diccionario: dict, p: Personas) -> dict:
+def paso_diccionario_generos(diccionario, p: Personas):
 
     if p.genero not in diccionario:
         diccionario[p.genero] = 0
@@ -215,6 +214,18 @@ def salas_de_pelicula(generador_peliculas: Generator, generador_funciones: Gener
 
 # ------------------------------ 3+ generadores -----------------------------
 
+# Me encantó tener que hacer otro método para satisfacer la necesidad de no poder hacer [funcion]
+# Siento que estas habilidades serán muy utiles cuando me desarrolle como programador profesional
+def personas_que_vieron_funcion(personas: Generator, reservas: Generator, funcion: Funciones) -> Generator:
+    reservas_filtradas = filter(lambda r: r.id_funcion == funcion.id, reservas)
+    
+    # Wow, que bacán copiar código me encanta...
+    id_personas = {r.id_persona for r in reservas_filtradas}
+
+    personas_filtradas = filter(lambda p: p.id in id_personas, personas)
+
+    return (p for p in personas_filtradas)
+
 def personas_que_vieron_funciones(personas: Generator, reservas: Generator, funciones: Generator) -> Generator:
     id_funciones = {f.id for f in funciones}
 
@@ -243,7 +254,7 @@ def nombres_butacas_altas(generador_personas: Generator, generador_peliculas: Ge
 
 def nombres_persona_genero_mayores(generador_personas: Generator, generador_peliculas: Generator,
                                    generador_reservas: Generator, generador_funciones: Generator, nombre_pelicula: str,
-                                   genero: str, edad: int) -> set:
+                                   genero: str, edad: int):
     funciones = funciones_presentando_titulo(generador_peliculas, generador_funciones, nombre_pelicula)
 
     personas = personas_que_vieron_funciones(generador_personas, generador_reservas, funciones)
@@ -252,16 +263,7 @@ def nombres_persona_genero_mayores(generador_personas: Generator, generador_peli
 
     return {p.nombre for p in personas_filtradas}
 
-def peliculaYpersonas_desde_id_funcion(personas, peliculas, reservas, funciones, id_funcion):
-    # Asumo con todas las asumiciones que estos siempre van a existir
-    funcion = next(filter(lambda f: f.id == id_funcion, funciones))
-    pelicula = next(filter(lambda p: p.id == funcion.id_pelicula, peliculas))
-
-    personas = personas_que_vieron_funciones(personas, reservas, [funcion])
-
-    return (pelicula, personas)
-
-def paso_diccionario_generos(diccionario: dict, p) -> dict:
+def paso_diccionario_generos(diccionario, p):
 
     if p.genero not in diccionario:
         diccionario[p.genero] = 0
@@ -286,8 +288,16 @@ def generos_desde_generador(generador):
 def genero_comun(generador_personas: Generator, generador_peliculas: Generator, generador_reservas: Generator,
                  generador_funciones: Generator, id_funcion: int) -> str:
 
-    pelicula, personas = peliculaYpersonas_desde_id_funcion(generador_personas, generador_peliculas, generador_reservas, generador_funciones, id_funcion)
-    
+    # -------- ESTE CÓDIGO ANTES ERA UNA FUNCIÓN PERO ÑEÑEÑE NO DEVUELVA TUPLAS ------------------
+
+    # Asumo con todas las asumiciones que estos siempre van a existir
+    funcion = next(filter(lambda f: f.id == id_funcion, generador_funciones))
+    pelicula = next(filter(lambda p: p.id == funcion.id_pelicula, generador_peliculas))
+
+    personas = personas_que_vieron_funcion(generador_personas, generador_reservas, funcion)
+
+    # --------------------------------------------------------------------------------------------
+
     generos = generos_desde_generador(personas)
 
     if len(generos) == 1:
@@ -302,11 +312,25 @@ def genero_comun(generador_personas: Generator, generador_peliculas: Generator, 
 def edad_promedio(generador_personas: Generator, generador_peliculas: Generator, generador_reservas: Generator,
                   generador_funciones: Generator, id_funcion: int) -> str:
   
-    pelicula, personas = peliculaYpersonas_desde_id_funcion(generador_personas, generador_peliculas, generador_reservas, generador_funciones, id_funcion)
+    # -------- ESTE CÓDIGO ANTES ERA UNA FUNCIÓN PERO ÑEÑEÑE NO DEVUELVA TUPLAS ------------------
 
-    suma_y_cantidad = reduce(lambda SyC, p: (SyC[0]+p.edad, SyC[1]+1), personas, (0, 0))
+    # Asumo con todas las asumiciones que estos siempre van a existir
+    funcion = next(filter(lambda f: f.id == id_funcion, generador_funciones))
+    pelicula = next(filter(lambda p: p.id == funcion.id_pelicula, generador_peliculas))
 
-    promedio = int(ceil(suma_y_cantidad[0]/suma_y_cantidad[1]))
+    personas = personas_que_vieron_funcion(generador_personas, generador_reservas, funcion)
+
+    # --------------------------------------------------------------------------------------------
+
+    set_personas = {p for p in personas}
+
+    # >:(
+    # suma_y_cantidad = reduce(lambda SyC, p: (SyC[0]+p.edad, SyC[1]+1), personas, (0, 0))
+
+    suma = reduce(lambda S, p: S+p.edad, set_personas, 0)
+    cantidad = len(set_personas)
+
+    promedio = int(ceil(suma/cantidad))
 
     respuesta_final = f"En la función {id_funcion} de la película {pelicula.titulo} la edad promedio del público es {promedio}."
     
