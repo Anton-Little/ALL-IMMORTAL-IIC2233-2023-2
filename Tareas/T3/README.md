@@ -3,6 +3,7 @@
 
 OJITO: Asumí que no pueden existir dos películas con el mismo título.
 OJITO: Importe math para el ceil
+OJITO: Para mejores películas creé una lista por comprensión y luego use lista.sort(): https://github.com/IIC2233/Syllabus/issues/406
 
 Un buen ```README.md``` no tiene por que ser muy extenso tampoco, hay que ser **concisos** (a menos que lo consideren necesario) pero **tampoco pueden** faltar cosas. Lo importante es que sea claro y limpio 
 

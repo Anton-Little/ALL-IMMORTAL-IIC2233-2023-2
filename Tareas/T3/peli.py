@@ -1,39 +1,106 @@
 import api
 import requests
 
+# Oye pero perdoname, como tan ****** como para copiar la actividad 5 pooooo
+# Acaso tienen un compilado con actividades/tareas base y les dio flojera eligir otro
+# AJDKSJASDJSADJKDSAJKDASJKDASJKASJDKASJDJASDJDSAKJDASJKDASJKASDJKDSA
+# Bueno se aprecia el tiempo libre =)
 
 class Peliculas:
 
     def __init__(self, host, port):
         self.base = f"http://{host}:{port}"
 
+    # XD literal *casi copy paste de la AC5
     def saludar(self) -> dict:
-        # Completar
-        return "Completar"
+        respuesta = requests.get(self.base)
+
+        diccionario = dict()
+
+        diccionario["saludo"] = respuesta.json()["result"]
+        diccionario["status-code"] = respuesta.status_code
+        return diccionario
 
     def verificar_informacion(self, pelicula: str) -> bool:
-        # Completar
-        return "Completar"
+        respuesta = requests.get(f"{self.base}/peliculas")
+
+        peliculas = respuesta.json()["result"]
+
+        return (pelicula in peliculas)
+
 
     def dar_informacion(self, pelicula: str) -> dict:
-        # Completar
-        return "Completar"
+        enviado = {"pelicula": pelicula}
+        respuesta = requests.get(f"{self.base}/informacion", params=enviado)
 
+        diccionario = dict()
+        diccionario["mensaje"] = respuesta.json()["result"]
+        diccionario["status-code"] = respuesta.status_code
+        return diccionario
+
+    # wtf el copy paste de la actividad adjkkdasjkdasjkasdjk
+    # JADSJDASKJDASJDASJKDASJKASJKASKJDASKJDAS Paso, ni siquiera leí el enunciado
     def dar_informacion_aleatoria(self) -> dict:
-        # Completar
-        return "Completar"
+        respuesta = requests.get(f"{self.base}/aleatorio")
+
+        retornable = {"status-code": respuesta.status_code,
+        "mensaje": respuesta.json()["result"]}
+
+        if respuesta.status_code != 200:
+            return retornable
+
+        enlace_2 = respuesta.json()["result"]
+        respuesta2 = requests.get(enlace_2)   
+
+        retornable["status-code"] = respuesta2.status_code
+        retornable["mensaje"] = respuesta2.json()["result"]
+
+        return retornable
 
     def agregar_informacion(self, pelicula: str, sinopsis: str, access_token: str) -> dict:
-        # Completar
-        return "Completar"
+        encabezado = {"Authorization": access_token}
+        
+        enviado = {"pelicula": pelicula, "sinopsis": sinopsis}
+        
+        resultado = requests.post(f"{self.base}/update", data=enviado, headers=encabezado)
+
+        if resultado.status_code == 401:
+            return "Agregar pelicula no autorizado"
+        elif resultado.status_code == 400:
+            return resultado.json()["result"]
+        else:
+            return "La base de la API ha sido actualizada"
 
     def actualizar_informacion(self, pelicula: str, sinopsis: str, access_token: str) -> dict:
-        # Completar
-        return "Completar"
+        encabezado = {"Authorization": access_token}
+        
+        enviado = {"pelicula": pelicula, "sinopsis": sinopsis}
+        
+        resultado = requests.patch(f"{self.base}/update", data=enviado, headers=encabezado)
 
+        if resultado.status_code == 401:
+            return "Editar información no autorizado"
+        elif resultado.status_code == 200:
+            return "La base de la API ha sido actualizada"
+        else:
+            return resultado.json()["result"]
+            
+        
     def eliminar_pelicula(self, pelicula: str, access_token: str) -> dict:
-        # Completar
-        return "Completar"
+        encabezado = {"Authorization": access_token}
+        
+        enviado = {"pelicula": pelicula}
+        
+        respuesta = requests.delete(f"{self.base}/remove", data=enviado, headers=encabezado)
+
+        if respuesta.status_code == 401:
+            # Enunciado cuanto te detesto
+            return "Eliminar pelicula no autorizado"
+        elif respuesta.status_code == 200:
+            return "La base de la API ha sido actualizada"
+        else:
+            return respuesta.json()["result"]
+            
 
 if __name__ == "__main__":
     HOST = "localhost"

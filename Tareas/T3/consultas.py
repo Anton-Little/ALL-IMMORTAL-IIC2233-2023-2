@@ -10,12 +10,12 @@ from math import ceil
 from typing import Generator
 
 # uwu
-from utilidades import Peliculas, Funciones, Reservas
+from utilidades import Peliculas, Funciones, Reservas, Personas
 
 
 # Muy util:
 def generador_vacio():
-    return (vacio for vacio in [])
+    return (vacio for vacio in []) # AHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHHH
 
 
 def peliculas_genero(generador_peliculas: Generator, genero: str) -> Generator:
@@ -74,8 +74,6 @@ def normalizar_fecha(DD_MM_AA) -> str:
 
     return f"{AAAA}-{MM}-{DD}"
 
-
-
 def normalizar_fecha_funcion(f: Funciones) -> str:
     return Funciones(f.id, f.numero_sala, f.id_pelicula, f.horario, normalizar_fecha(f.fecha))
 
@@ -108,9 +106,19 @@ def mejor_pelicula(a: Peliculas, b: Peliculas):
     
     return b
 
+# De no poder usar sorted() se me ocurre usar un reduce recursivo para sortearla,
+# ala bubble sort, onda los más grandes a la izquierda y los más chicos a la derecha
 def mejores_peliculas(generador_peliculas: Generator):
-    print("¡IMPLEMENTAMÉ FLACO!")
-    pass
+    # Asumiremos que esto es legal: https://github.com/IIC2233/Syllabus/issues/406
+    peliculas = [p for p in generador_peliculas]
+
+    # Nada de sideeffects, lea la documentación de list.sort()
+    # Esta es STABLE, el órden se mantiene en case de empate, así que esto es 100% válido
+    peliculas.sort(key=lambda p: p.id)
+    peliculas.sort(key=lambda p: p.rating, reverse=True)
+
+    return peliculas[:20]
+
 
 def pelicula_mayor_rating(a: Peliculas, b: Peliculas) -> Peliculas:
     if a.rating > b.rating:
@@ -150,13 +158,31 @@ def fechas_funciones_pelicula(generador_peliculas: Generator, generador_funcione
 
     return (f.fecha for f in funciones)
 
+
+def paso_diccionario_generos(diccionario: dict, p: Personas) -> dict:
+
+    if p.genero not in diccionario:
+        diccionario[p.genero] = 0
+
+    diccionario[p.genero] += 1
+
+    return diccionario
+
 def genero_mas_transmitido(generador_peliculas: Generator, generador_funciones: Generator, fecha: str) -> str:
     fecha = DD_MM_AA(fecha)
 
     funciones_en_fecha = filter(lambda f: f.fecha == fecha, generador_funciones)
+    id_peliculas = {f.id_pelicula for f in funciones_en_fecha}
 
-    print("IMPLEMENTAME")
-    pass
+    if len(id_peliculas) == 0:
+        return ""
+
+    peliculas = filter(lambda p: p.id in id_peliculas, generador_peliculas)
+
+    # XD No lo puedo creer, la reutilización es increíble
+    generos = generos_desde_generador(peliculas)
+
+    return generos[0]
 
 def id_funciones_genero(generador_peliculas: Generator, generador_funciones: Generator, genero: str):
     peliculas_de_genero = peliculas_genero(generador_peliculas, genero)
@@ -217,29 +243,66 @@ def nombres_butacas_altas(generador_personas: Generator, generador_peliculas: Ge
 
 def nombres_persona_genero_mayores(generador_personas: Generator, generador_peliculas: Generator,
                                    generador_reservas: Generator, generador_funciones: Generator, nombre_pelicula: str,
-                                   genero: str, edad: int):
+                                   genero: str, edad: int) -> set:
     funciones = funciones_presentando_titulo(generador_peliculas, generador_funciones, nombre_pelicula)
 
     personas = personas_que_vieron_funciones(generador_personas, generador_reservas, funciones)
 
     personas_filtradas = filter(lambda p: p.genero == genero and p.edad >= edad, personas)
 
-    # Falta lo del set vacio
-    return (p.nombre for p in personas_filtradas)
+    return {p.nombre for p in personas_filtradas}
 
+def peliculaYpersonas_desde_id_funcion(personas, peliculas, reservas, funciones, id_funcion):
+    # Asumo con todas las asumiciones que estos siempre van a existir
+    funcion = next(filter(lambda f: f.id == id_funcion, funciones))
+    pelicula = next(filter(lambda p: p.id == funcion.id_pelicula, peliculas))
+
+    personas = personas_que_vieron_funciones(personas, reservas, [funcion])
+
+    return (pelicula, personas)
+
+def paso_diccionario_generos(diccionario: dict, p) -> dict:
+
+    if p.genero not in diccionario:
+        diccionario[p.genero] = 0
+
+    diccionario[p.genero] += 1
+
+    return diccionario
+
+# Me da demasiada risa que esto puede ser usado para películas y personas
+def generos_desde_generador(generador):
+
+    diccionario_final = reduce(paso_diccionario_generos, generador, collections.defaultdict())
+
+    max_frequencia = max(diccionario_final.values())
+    filtrados = filter(lambda key: diccionario_final[key] == max_frequencia, diccionario_final.keys())
+
+    generos = [g for g in filtrados]
+
+    return generos
+
+# xd only 3 genders según enunciado
 def genero_comun(generador_personas: Generator, generador_peliculas: Generator, generador_reservas: Generator,
                  generador_funciones: Generator, id_funcion: int) -> str:
-    # xd only 3 genders según enunciado
-    pass
+
+    pelicula, personas = peliculaYpersonas_desde_id_funcion(generador_personas, generador_peliculas, generador_reservas, generador_funciones, id_funcion)
+    
+    generos = generos_desde_generador(personas)
+
+    if len(generos) == 1:
+        respuesta = f"En la función {id_funcion} de la película {pelicula.titulo} la mayor parte del público es {generos[0]}."
+    elif len(generos) == 2:
+        respuesta = f"En la función {id_funcion} de la película {pelicula.titulo} se obtiene que la mayor parte del público es de {generos[0]} y {generos[1]} con la misma cantidad de personas."
+    else: # sus
+        respuesta = f"En la función {id_funcion} de la película {pelicula.titulo} se obtiene que la cantidad de personas es igual para todos los géneros."
+
+    return respuesta
 
 def edad_promedio(generador_personas: Generator, generador_peliculas: Generator, generador_reservas: Generator,
                   generador_funciones: Generator, id_funcion: int) -> str:
-    
-    # Asumo con todas las asumiciones que estos siempre van a existir
-    funcion = next(filter(lambda f: f.id == id_funcion, generador_funciones))
-    pelicula = next(filter(lambda p: p.id == funcion.id_pelicula, generador_peliculas))
-
-    personas = personas_que_vieron_funciones(generador_personas, generador_reservas, [funcion])
+  
+    pelicula, personas = peliculaYpersonas_desde_id_funcion(generador_personas, generador_peliculas, generador_reservas, generador_funciones, id_funcion)
 
     suma_y_cantidad = reduce(lambda SyC, p: (SyC[0]+p.edad, SyC[1]+1), personas, (0, 0))
 
@@ -249,13 +312,42 @@ def edad_promedio(generador_personas: Generator, generador_peliculas: Generator,
     
     return respuesta_final
 
+def paso_diccionario_butacas(diccionario, reserva):
+    diccionario[reserva.id_funcion] += 1
+    return diccionario
+
+# Woah... definitivamente la función más compleja
 def obtener_horarios_disponibles(generador_peliculas: Generator, generador_reservas: Generator,
                                  generador_funciones: Generator, fecha_funcion: str, reservas_maximas: int):
     
-    funciones_fecha = filter(lambda f: f.fecha == fecha_funcion, generador_funciones)
+    generador_funciones_fecha = filter(lambda f: f.fecha == fecha_funcion, generador_funciones)
+    set_funciones_fecha = {f for f in generador_funciones_fecha}
+    ids_peliculas_fecha = {f.id_pelicula for f in set_funciones_fecha}
 
-    print("Implementame!!!")
-    pass
+    generador_peliculas_en_fecha = filter(lambda p: p.id in ids_peliculas_fecha, generador_peliculas)
+    mejor_pelicula = reduce(lambda a, b: a if a.rating > b.rating else b, generador_peliculas_en_fecha)
+    #print("La mejor pelicula es: ", mejor_pelicula)
+
+    funciones_de_la_mejor_pelicula_en_la_fecha = filter(lambda f: f.id_pelicula == mejor_pelicula.id, set_funciones_fecha)
+    ids_funciones_de_la_mejor_pelicula_en_la_fecha = {f.id for f in funciones_de_la_mejor_pelicula_en_la_fecha}
+    #print("Las funciones con id: ", ids_funciones_de_la_mejor_pelicula_en_la_fecha, " la dan")
+
+    reservas_de_la_mejor_pelicula_en_la_fecha = filter(lambda r: r.id_funcion in ids_funciones_de_la_mejor_pelicula_en_la_fecha, generador_reservas)
+
+    diccionario_default = {f_id: 0 for f_id in ids_funciones_de_la_mejor_pelicula_en_la_fecha}
+
+    diccionario_butacas = reduce(paso_diccionario_butacas, reservas_de_la_mejor_pelicula_en_la_fecha, diccionario_default)
+    #print("El diccionario de butacas queda:", diccionario_butacas)
+
+    pares_disponibles = filter(lambda d: d[1] < reservas_maximas, diccionario_butacas.items())
+    ids_funciones_buenas = {d[0] for d in pares_disponibles}
+    funciones_buenas = filter(lambda f: f.id in ids_funciones_buenas, set_funciones_fecha)
+
+    #print("Y los id de las funciones buenas son: ", ids_funciones_buenas)
+
+    horarios = {f.horario for f in funciones_buenas}
+
+    return horarios
 
 def personas_no_asisten(generador_personas: Generator, generador_reservas: Generator,
                         generador_funciones: Generator, fecha_inicio: str, fecha_termino: str):
@@ -282,5 +374,3 @@ def personas_no_asisten(generador_personas: Generator, generador_reservas: Gener
     personas_que_no_asistieron = set_personas.difference(set_asistieron)
 
     return (p for p in personas_que_no_asistieron)
-
-
