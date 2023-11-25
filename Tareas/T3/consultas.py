@@ -105,7 +105,7 @@ def mejor_pelicula(a: Peliculas, b: Peliculas):
     
     return b
 
-# De no poder usar sorted() se me ocurre usar un reduce recursivo para sortearla,
+# De no poder usar sort() se me ocurre usar un reduce recursivo para sortearla,
 # ala bubble sort, onda los más grandes a la izquierda y los más chicos a la derecha
 def mejores_peliculas(generador_peliculas: Generator):
     # Asumiremos que esto es legal: https://github.com/IIC2233/Syllabus/issues/406

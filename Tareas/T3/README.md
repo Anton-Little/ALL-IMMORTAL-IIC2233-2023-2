@@ -1,106 +1,33 @@
 # Tarea 3: DCCine 🎬🎥
 
-Encuentro absolutamente insólito el tener que haber sacado todos los -> set por que si no sacaba tarea mínima, dios mío
-
-
-OJITO: Asumí que no pueden existir dos películas con el mismo título.
-OJITO: Importe math para el ceil
-OJITO: Para mejores películas creé una lista por comprensión y luego use lista.sort(): https://github.com/IIC2233/Syllabus/issues/406
-
-Un buen ```README.md``` no tiene por que ser muy extenso tampoco, hay que ser **concisos** (a menos que lo consideren necesario) pero **tampoco pueden** faltar cosas. Lo importante es que sea claro y limpio 
-
-**Dejar claro lo que NO pudieron implementar y lo que no funciona a la perfección. Esto puede sonar innecesario pero permite que el ayudante se enfoque en lo que sí podría subir su puntaje.**
-
 ## Consideraciones generales :octocat:
 
-<Descripción de lo que hace y que **_no_** hace la tarea que entregaron junto
-con detalles de último minuto y consideraciones como por ejemplo cambiar algo
-en cierta línea del código o comentar una función>
+<¿Alguién leerá esto :O?>
 
 ### Cosas implementadas y no implementadas :white_check_mark: :x:
 
-Explicación: mantén el emoji correspondiente, de manera honesta, para cada item. Si quieres, también puedes agregarlos a los títulos:
-- ❌ si **NO** completaste lo pedido
-- ✅ si completaste **correctamente** lo pedido
-- 🟠 si el item está **incompleto** o tiene algunos errores
-
-**⚠️⚠️NO BASTA CON SOLO PONER EL COLOR DE LO IMPLEMENTADO**,
-SINO QUE SE DEBERÁ EXPLICAR QUÉ SE REALIZO DETALLADAMENTE EN CADA ITEM.
-⚠️⚠️
-
 ####  Programación funcional
-##### ❌✅🟠 Utiliza 1 generador
-##### ❌✅🟠 Utiliza 2 generadores
-##### ❌✅🟠 Utiliza 3 o más generadores
+##### ✅ Utiliza 1 generador: Pasa todos los testcases
+##### ✅ Utiliza 2 generadores: Pasa todos los testcases
+##### ✅ Utiliza 3 o más generadores: Pasa todos los testcases
 ####  API
-##### ❌✅🟠 Obtener información
-##### ❌✅🟠 Modificar información
+##### ✅ Obtener información: Pasa todos los testcases
+##### ✅ Modificar información: Pasa todos los testcases
 
 ## Ejecución :computer:
-El módulo principal de la tarea a ejecutar es  ```archivo.py```. Además se debe crear los siguientes archivos y directorios adicionales:
-1. ```archivo.ext``` en ```ubicación```
-2. ```directorio``` en ```ubicación```
-3. ...
+El módulo principal de la tarea a ejecutar es  ```peli.py``` y ```consultas.py```.
 
-
-## Librerías :books:
-### Librerías externas utilizadas
-La lista de librerías externas que utilicé fue la siguiente:
-
-1. ```librería_1```: ```función() / módulo```
-2. ```librería_2```: ```función() / módulo``` (debe instalarse)
-3. ...
-
-### Librerías propias
-Por otro lado, los módulos que fueron creados fueron los siguientes:
-
-1. ```librería_1```: Contiene a ```ClaseA```, ```ClaseB```, (ser general, tampoco es necesario especificar cada una)...
-2. ```librería_2```: Hecha para <insertar descripción **breve** de lo que hace o qué contiene>
-3. ...
 
 ## Supuestos y consideraciones adicionales :thinking:
 Los supuestos que realicé durante la tarea son los siguientes:
 
-1. <Descripción/consideración 1 y justificación del por qué es válido/a> 
-2. <Descripción/consideración 2 y justificación del por qué es válido/a>
-3. ...
+Me fue bastante frustrante el tener que haber sacado todos los "-> set" por que si no sacaba tarea mínima...
 
-PD: <una última consideración (de ser necesaria) o comentario hecho anteriormente que se quiera **recalcar**>
-
-
--------
-
-
-
-**EXTRA:** si van a explicar qué hace específicamente un método, no lo coloquen en el README mismo. Pueden hacerlo directamente comentando el método en su archivo. Por ejemplo:
-
-```python
-class Corrector:
-
-    def __init__(self):
-          pass
-
-    # Este método coloca un 6 en las tareas que recibe
-    def corregir(self, tarea):
-        tarea.nota  = 6
-        return tarea
-```
-
-Si quieren ser más formales, pueden usar alguna convención de documentación. Google tiene la suya, Python tiene otra y hay muchas más. La de Python es la [PEP287, conocida como reST](https://www.python.org/dev/peps/pep-0287/). Lo más básico es documentar así:
-
-```python
-def funcion(argumento):
-    """
-    Mi función hace X con el argumento
-    """
-    return argumento_modificado
-```
-Lo importante es que expliquen qué hace la función y que si saben que alguna parte puede quedar complicada de entender o tienen alguna función mágica usen los comentarios/documentación para que el ayudante entienda sus intenciones.
-
-## Referencias de código externo :book:
-
-Para realizar mi tarea saqué código de:
-1. \<link de código>: este hace \<lo que hace> y está implementado en el archivo <nombre.py> en las líneas <número de líneas> y hace <explicación breve de que hace>
+1. Asumí que no pueden existir dos películas con el mismo título.
+2. Importe math para el ceil
+3. Para mejores películas creé una lista por comprensión y luego use lista.sort(): https://github.com/IIC2233/Syllabus/issues/406
+4. Desde consultas.py importe Funciones, Peliculas, Reservas y Personas, en su mayoría los uso para tener intellisense jasjajsjas.
+PD: <Para crear un generador vacio use (e for e in ""), me base de esta issue: https://github.com/IIC2233/Syllabus/issues/485 y no quería simplemente hacer copy paste de range(0)>
 
 ## Descuentos
 La guía de descuentos se encuentra [link](https://github.com/IIC2233/Syllabus/blob/main/Tareas/Bases%20Generales%20de%20Tareas%20-%20IIC2233.pdf).
