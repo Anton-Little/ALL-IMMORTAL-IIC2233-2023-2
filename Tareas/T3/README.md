@@ -27,6 +27,8 @@ Me fue bastante frustrante el tener que haber sacado todos los "-> set" por que 
 2. Importe math para el ceil
 3. Para mejores películas creé una lista por comprensión y luego use lista.sort(): https://github.com/IIC2233/Syllabus/issues/406
 4. Desde consultas.py importe Funciones, Peliculas, Reservas y Personas, en su mayoría los uso para tener intellisense jasjajsjas.
+5. Las funciones que fueron dadas, SE PASAN DE LAS 100 caracteres, espero no me descuenten por no editarlas =).
+
 PD: <Para crear un generador vacio use (e for e in ""), me base de esta issue: https://github.com/IIC2233/Syllabus/issues/485 y no quería simplemente hacer copy paste de range(0)>
 
 ## Descuentos
