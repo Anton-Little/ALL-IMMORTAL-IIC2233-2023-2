@@ -17,7 +17,6 @@
 ## Ejecución :computer:
 El módulo principal de la tarea a ejecutar es  ```peli.py``` y ```consultas.py```.
 
-
 ## Supuestos y consideraciones adicionales :thinking:
 Los supuestos que realicé durante la tarea son los siguientes:
 

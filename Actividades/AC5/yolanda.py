@@ -37,7 +37,6 @@ class Yolanda:
         return retornable
 
     def dar_horoscopo_aleatorio(self) -> dict:
-
         answer = requests.get(f"{self.base}/aleatorio")
 
         retornable = {"status-code": answer.status_code,

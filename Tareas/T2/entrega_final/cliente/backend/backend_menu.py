@@ -45,7 +45,7 @@ class BackendMenu(QObject):
             puntajes_personas.append(tupla)
 
         puntajes_personas.sort(reverse=True)
-
+    
         filtrado = ""
         i = 1
         for tupla in puntajes_personas:

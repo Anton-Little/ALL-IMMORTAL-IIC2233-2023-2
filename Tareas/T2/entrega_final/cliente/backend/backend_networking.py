@@ -32,7 +32,7 @@ class EscucharThread(QThread):
                 self.senal_mensaje_servidor.emit(bytearray(data))
             except ConnectionError:
                 self.senal_kaput.emit()
-
+                break # --------------------------------------------------------------------------------------------------------------------------------------------------------------------
 # Clase encargada de todo el tejemaneje de Networking,
 #  Es decir, se preocupa de comunicarse con el Servidor
 #  Sí, para el menu y el juego es el mismo BackendNetworking

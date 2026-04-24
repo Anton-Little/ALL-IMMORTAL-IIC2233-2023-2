@@ -89,7 +89,7 @@ class BackendJuego(QObject):
         self.temporizador_refrescar.start(1000//FPS)  # FPS!!!
 
         self.temporizador_juego = TemporizadorConPausa()
-        self.temporizador_juego.conectar(self.senal_terminar_juego.emit)
+        self.temporizador_juego.conectar(lambda: self.conejo.manejar_colision("Z")) #self.temporizador_juego.conectar(self.senal_terminar_juego.emit)  # -----------------------------------------------------------------------------------------------------------------
         self.temporizador_juego.iniciar(int(self.duracion_nivel)*1000)
 
     def set_constantes_nivel(self):
@@ -241,10 +241,13 @@ class BackendJuego(QObject):
             self.zanahorias.remove(z)
             self.entidades.remove(z)
 
+        # -----------------------------------------------------------------------------------------------------------------------------------------------------
+        self.canones = list(map(lambda c: self.laberinto.set('-', c.posicion), self.canones))[0:0]
+
     def cheat_vidas_infinitas(self):
         print("> Cheat I-N-F activado <")
         self.conejo.immortal = True
-
+        self.temporizador_juego.pausar() # Siuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuuu
     def revisar_cheats(self):
         if len(self.historial_teclas) < 3:
             return
@@ -378,7 +381,7 @@ class BackendJuego(QObject):
 
     def procesar_tecla(self, tecla):
 
-        if tecla in BackendJuego.DIRECCIONES.keys():
+        if tecla in BackendJuego.DIRECCIONES.keys() and not self.juego_pausado: # ---------------------------------- if tecla in BackendJuego.DIRECCIONES.keys():
             self.conejo.iniciar_movimiento(BackendJuego.DIRECCIONES[tecla])
         elif tecla == "G":
             self.intentar_agarrar_bomba()

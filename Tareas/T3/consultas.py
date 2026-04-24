@@ -187,8 +187,7 @@ def id_funciones_genero(generador_peliculas: Generator, generador_funciones: Gen
 
 def butacas_por_funcion(generador_reservas: Generator, generador_funciones: Generator, id_funcion: int) -> int:
     # Lol, no use generador_funciones
-    resultado = reduce(lambda acumulado, reserva: acumulado +
-                       int(reserva.id_funcion == id_funcion), generador_reservas, 0)
+    resultado = reduce(lambda acumulado, reserva: acumulado + int(reserva.id_funcion == id_funcion), generador_reservas, 0)
 
     return resultado
 
@@ -275,12 +274,10 @@ def paso_diccionario_generos(diccionario, p):
 # Me da demasiada risa que esto puede ser usado para películas y personas
 def generos_desde_generador(generador):
 
-    diccionario_final = reduce(
-        paso_diccionario_generos, generador, collections.defaultdict())
+    diccionario_final = reduce(paso_diccionario_generos, generador, collections.defaultdict())
 
     max_frequencia = max(diccionario_final.values())
-    filtrados = filter(
-        lambda key: diccionario_final[key] == max_frequencia, diccionario_final.keys())
+    filtrados = filter(lambda key: diccionario_final[key] == max_frequencia, diccionario_final.keys())
 
     generos = [g for g in filtrados]
 
@@ -296,8 +293,7 @@ def genero_comun(generador_personas: Generator, generador_peliculas: Generator, 
     pelicula = next(
         filter(lambda p: p.id == funcion.id_pelicula, generador_peliculas))
 
-    personas = personas_que_vieron_funcion(
-        generador_personas, generador_reservas, funcion)
+    personas = personas_que_vieron_funcion(generador_personas, generador_reservas, funcion)
     # -----------------------------------------------------------------------------------------
 
     generos = generos_desde_generador(personas)
@@ -366,13 +362,12 @@ def obtener_horarios_disponibles(generador_peliculas: Generator, generador_reser
     diccionario_default = {
         f_id: 0 for f_id in ids_funciones_de_la_mejor_pelicula_en_la_fecha}
 
-    diccionario_butacas = reduce(
-        paso_diccionario_butacas, reservas_de_la_mejor_pelicula_en_la_fecha, diccionario_default)
-    pares_disponibles = filter(
-        lambda d: d[1] < reservas_maximas, diccionario_butacas.items())
+    diccionario_butacas = reduce(paso_diccionario_butacas, reservas_de_la_mejor_pelicula_en_la_fecha, diccionario_default)
+    pares_disponibles = filter(lambda d: d[1] < reservas_maximas, diccionario_butacas.items())
+
     ids_funciones_buenas = {d[0] for d in pares_disponibles}
-    funciones_buenas = filter(
-        lambda f: f.id in ids_funciones_buenas, set_funciones_fecha)
+    funciones_buenas = filter(lambda f: f.id in ids_funciones_buenas, set_funciones_fecha)
+
     horarios = {f.horario for f in funciones_buenas}
 
     return horarios
